@@ -98,165 +98,531 @@ Spiking Neural Networks with Learned Feedback\thanks{Code and experiments:
 \maketitle
 
 \begin{abstract}
-Online learning rules for recurrent spiking networks, e-prop chief among them, deliver
-credit through fixed random feedback or feedback that mirrors the readout, and so carry
-only the partial derivative of the loss: the credit a neuron earns through other neurons
-is, in the words of the original work, not available online. We show that it can be
-learned online, locally and without weight transport. Neuronal noise makes the causal
-effect of a spike on its targets well defined: the flip effect, the change in a target's
-firing probability caused by the spike, is computed by each synapse from quantities it
-already has. Sent back over the real synapses, it gives every neuron the first hop of its
-credit; learned feedback links regress that first hop on a few relayed error carriers,
-so each neuron's own estimate bootstraps the mean Jacobian of the network, like a
-temporal-difference value, but through depth. In a strictly online reinforcement-learning
-task with frozen motor pools and frozen hidden layers, the rule moves the frozen outputs
-through two frozen layers (\pending{: 4L top-frozen 7.8 / 6.8 / 5.0}) where e-prop with
-random feedback does not learn (\pending{: 0.2}); task credit reaching the bottom layers
-of a six-layer network does directional work there (learned vs frozen vs scrambled
-bottom), and \pending{: eight-layer result with the optimiser fix}. Any local error
-becomes a credit source on the same pathway (policy, value, prediction), with memory that
-does not grow with time, depth or the number of objectives.
+Learning continuously from a single stream of experience, with every update made at
+every timestep from quantities local in space and time, is how brains learn and what
+neuromorphic hardware requires. Under these \emph{strictly online} constraints the
+standard rule for recurrent spiking networks, e-prop, delivers credit through fixed random
+feedback or feedback that mirrors the readout, and so carries only the \emph{partial}
+derivative of the loss with respect to each neuron: credit earned through other neurons is
+dropped, and a neuron with no synapse onto an output receives a random signal. We show
+that the missing credit can be learned online, locally and without weight transport.
+Neuronal noise makes the causal effect of a spike well defined: the \emph{flip effect},
+the change in a target's firing probability caused by a presynaptic spike, is computed by
+every synapse from its weight and its target's membrane state, and sent back over the
+same synapse it gives each neuron the first hop of its credit. Learned feedback links
+regress that first hop on a few error carriers relayed layer by layer from the outputs, so
+each neuron's estimate bootstraps the mean Jacobian of the network, as a temporal-difference
+value bootstraps the return, but through depth. We call the resulting rule
+\emph{\method{}}: e-prop's eligibility traces with a learned, synthetic-gradient-like
+learning signal. In a Snake task with frozen motor pools, \method{} moves the frozen
+outputs through a frozen hidden layer (four layers: $6.5\pm0.8$ apples per game against
+$\approx0.2$ for e-prop), task credit reaching the bottom of a six-layer network does
+directional work there (learned bottom $3.67\pm0.25$, frozen $2.88\pm0.24$, scrambled
+credit $2.73\pm0.14$), and \pending{: eight layers with the optimiser fix}. Any local error
+becomes a source on the same pathway; a value-error source adds $\approx$30\% at four and
+six layers. Memory is constant in time, depth and the number of objectives.
 \end{abstract}
 
 % ===========================================================================
 \section{Introduction}
 \label{sec:intro}
-\todo{Setting: strictly online RL in RSNNs (single stream, per-step local updates, never
-reset). The credit problem in depth: e-prop's learning signal is $\partial E/\partial z$
-via fixed $B$; adaptive e-prop mirrors $W^{\text{out}}$; neurons with no output synapse get
-random credit; the total derivative "is not available online" \citep{eprop2020}.}
 
-\todo{Our path, driven by the constraints: (i) a broadcast scalar (perturbation rule +
-drift) learns without any feedback (arm at 8L) but its credit does not reach structure
-far from the output; (ii) relevance: which neurons can move the output, and the causal
-pivot check; (iii) the flip effect: that check made graded and exact under noise;
-(iv) the learned Jacobian, bootstrapped through relays.}
+An agent that learns from a single, uninterrupted stream of experience cannot store its
+past and replay it, cannot reset itself between trials, and must decide how to change
+every synapse from what that synapse and its neurons know now. We call this setting
+\emph{strictly online} (Section~\ref{sec:setting}). It is the setting of biological
+learning and of on-chip learning in neuromorphic hardware
+\citep{Davies2018Loihi,Painkras2013SpiNNaker}, and it excludes almost every method that
+makes deep learning work: backpropagation through time needs the stored trajectory
+\citep{Werbos1990BackpropagationTT}, real-time recurrent learning needs memory cubic in the
+network size \citep{RTRL,WilliamsZipser1995}, and every exact gradient through depth needs
+the forward weights on the backward path (weight transport).
 
-\todo{Contributions list.}
+Within these constraints the reference rule for recurrent spiking networks (RSNNs) is
+e-prop \citep{eprop2020}. Each synapse keeps an eligibility trace computed forward in time,
+and each neuron multiplies it by a learning signal $L_j$ delivered by feedback weights from
+the outputs. The learning signal is the partial derivative $\partial E/\partial z_j$, the
+effect of neuron $j$'s spike on the loss through its direct synapses onto the outputs.
+The total derivative $dE/dz_j$, which also counts the effect through other neurons, is in
+the words of the original work ``not available online''. The adaptive variant learns the
+feedback weights by mirroring the readout's plasticity, which is the best one can do for the
+partial derivative; a neuron with no synapse onto an output has nothing to mirror and
+receives a random projection of the output errors. In deep networks, and in networks whose
+outputs are populations of spiking neurons rather than a linear readout, this is most
+neurons.
 
-\section{Related Work}
-\label{sec:related}
-\todo{e-prop and variants \citep{eprop2020}; feedback alignment / DFA \citep{Lillicrap2016}
-\unverified{Nokland 2016 DFA}; learned / mirrored feedback \unverified{Akrout 2019 weight
-mirrors; Kolen-Pollack}; perturbation-learned feedback \citep{Lansdell2023}; synthetic
-gradients / DNI \citep{Jaderberg2016} -- the closest relative: a learned, bootstrapped
-predictor of $dE/dz$, but trained with weight transport, non-spiking, offline unrolling;
-BP($\lambda$) \unverified{2024}; RTRL approximations \citep{RTRL,UORO,OSTL};
-node perturbation \citep{fiete2006gradient,Werfel2005LearningCurves,Dalm2026NodePerturbation};
-self-supervised local objectives \unverified{CLAPP (Illing 2021); ESPP (Graf, Su, Indiveri
-2024); Predictive E-prop (No\`e et al.\ 2026)}.}
+This paper shows that the total derivative \emph{can} be estimated online, from local
+quantities and without weight transport, and that the estimate carries credit through
+several layers of a recurrent spiking network. The construction rests on one observation:
+in a network of stochastic neurons the causal effect of a spike on its target is a
+well-defined, local quantity. Whether a spike of $j$ changes $k$'s firing probability, and
+by how much, depends only on the weight $w_{kj}$ and on $k$'s membrane margin to threshold
+and noise, which the synapse has access to. This \emph{flip effect} $\Delta_{kj}$
+(Section~\ref{sec:flip}) is the exact first hop of the mean Jacobian of the network. Each
+neuron keeps an estimate $C_j$ of its total credit as a learned linear function of a few
+error carriers relayed from the outputs, and learns it by regressing on
+$\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$, the first hop through its targets' own estimates:
+a bootstrap in depth, as temporal-difference learning is a bootstrap in time
+(Section~\ref{sec:links}). The credit enters e-prop unchanged, in place of its fixed
+feedback; we call the rule \emph{\method{}}, after synthetic gradients \citep{Jaderberg2016},
+its closest relative.
 
-\section{Setting and Background}
+The rule was not designed top-down. It is the end point of a line of work in which each
+step was forced by the constraints (Section~\ref{sec:lineage}): a perturbation rule that
+needs no feedback at all and learns from one broadcast scalar; the question of which
+neurons are \emph{relevant}, which can move the output, answered by a causal test of
+whether a spike would flip its target; and the observation that, under noise, that test
+has an exact graded form.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item The flip effect: an exact, synapse-local, transport-free first hop of the mean
+Jacobian of a stochastic spiking network (Section~\ref{sec:flip}).
+\item \Method{}: feedback links learned online by bootstrapping that first hop, relayed
+layer by layer so that no neuron needs a wire from the outputs, used as e-prop's learning
+signal (Sections~\ref{sec:links}--\ref{sec:relay}).
+\item A credit pathway that composes objectives: any local error (policy, value,
+prediction) is a source, with memory that does not grow with time, depth or the number of
+sources (Section~\ref{sec:compose}).
+\item Evidence, under strictly online reinforcement learning with frozen outputs, that the
+learned credit moves frozen motor pools through frozen layers, where e-prop does not
+learn, and that it does directional work at the bottom of six-layer networks
+(Section~\ref{sec:results}).
+\end{itemize}
+
+% ===========================================================================
+\section{The Strictly Online Setting}
+\label{sec:setting}
+
+A learner is \emph{strictly online} if (i) it sees a single stream of experience, with no
+replay buffer, stored trajectory or parallel copies; (ii) every parameter is updated at
+every timestep, from quantities local to the parameter in space (its synapse, its two
+neurons, and globally broadcast scalars) and in time (state carried forward, never a
+quantity of the future or a stored past); (iii) the network state is never reset: the
+environment's episode boundaries reset the environment and the learning signals, not the
+membrane potentials, adaptation or optimiser state; and (iv) memory per parameter is
+constant in time. Table~\ref{tab:setting} lists which credit-assignment methods satisfy
+these constraints and what credit they deliver to a neuron far from the output.
+
+\begin{table}[t]
+\centering\small
+\caption{Credit-assignment methods under the strictly online constraints. ``Deep credit'':
+what a neuron with no synapse onto an output receives.}
+\label{tab:setting}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+Method & strictly online & deep credit\\
+\midrule
+BPTT & no (stored trajectory) & exact\\
+RTRL & no (memory $O(n^3)$) & exact\\
+UORO, OSTL & approx.\ / memory & approx.\\
+Synthetic gradients & no (transport) & learned\\
+Feedback alignment & yes (non-recurrent) & random\\
+e-prop, random & yes & random projection\\
+e-prop, adaptive & yes & random$^\dagger$\\
+Node perturbation & yes & scalar, variance $\propto n$\\
+\textbf{\Method{}} & yes & learned mean Jacobian\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize $^\dagger$ for neurons with no synapse onto an output.
+\end{table}
+
+We study reinforcement learning, where the constraints bite hardest: rewards are sparse
+and delayed, the policy changes the data, and the only global signal is a scalar
+temporal-difference (TD) error. Following \citet{eprop2020}, the agent is an actor--critic;
+unlike most work on e-prop, its outputs are not linear readouts but populations of spiking
+neurons (motor pools) whose activity is decoded into actions, and a spiking value field.
+Freezing the motor pools (their weights never change) makes the hidden layers carry the
+whole task: a rule then learns only if its credit reaches neurons that have no learning
+readout at all, which is exactly the regime in which fixed feedback fails.
+
+% ===========================================================================
+\section{Background}
 \label{sec:background}
-\todo{ALIF RSNN with soma noise; strictly online protocol; actor--critic with motor pools
-and a value field; e-prop eligibility traces; notation $z$, $V$, noise $\sigma$.}
 
-\section{From a Broadcast Scalar to a Learned Jacobian}
+\paragraph{Neurons.} Hidden neurons are adaptive leaky integrate-and-fire (ALIF) neurons
+with soma noise: $V_j^{t+1}=\alpha V_j^t+\sum_i w_{ji}z_i^t+\sigma\xi_j^t-z_j^t\,\vartheta$,
+with $\xi\sim\mathcal N(0,1)$, a spike $z_j^t=\mathbb 1[V_j^t>\vartheta+\beta a_j^t]$, and an
+adaptation variable $a_j$ that raises the threshold after each spike. The noise makes the
+neurons stochastic: given the noise-free (pre-noise) membrane $\bar V_j$, the firing
+probability is $P(z_j{=}1)=\Phi\big((\bar V_j-\vartheta_j)/\sigma\big)$.
+
+\paragraph{E-prop.} The gradient of a loss $E$ with respect to $w_{ji}$ is factored as
+$\sum_t L_j^t e_{ji}^t$, with an eligibility trace $e_{ji}^t$ computed forward in time from
+the pre- and postsynaptic activity (a filtered presynaptic trace times the postsynaptic
+pseudo-derivative, with an adaptation term for ALIF neurons) and a learning signal
+$L_j^t$, ideally $dE/dz_j^t$ \citep{eprop2020}. In reward-based e-prop the update is
+$\Delta w_{ji}\propto\delta^t\,\bar e_{ji}^t$, where $\delta^t$ is the TD error and $\bar e$
+a filtered product of $L_j$ and $e_{ji}$; random e-prop sets $L_j=\sum_k B_{jk}\epsilon_k$
+with fixed random $B$ and the output errors $\epsilon_k$.
+
+\paragraph{Agent.} The policy is read from motor pools: populations of ALIF neurons whose
+filtered activity is decoded into the action (on Snake, the action of the most active
+pool; the learning signal of a pool is the score of a softmax surrogate of that decision).
+The value is read from a value field. Both are trained, when plastic, by e-prop with their
+own exact learning signals; in our main experiments the motor pools are frozen.
+
+% ===========================================================================
+\section{Method}
 \label{sec:method}
 
-\subsection{No feedback: the perturbation rule and the drift}
-\todo{Summary of the archived paper: update = REINFORCE-like part + drift; learns the arm at
-8L with no feedback pathway; limits. Details to an appendix.}
+\subsection{From a broadcast scalar to a learned Jacobian}
+\label{sec:lineage}
 
-\subsection{Relevance and the causal test}
-\todo{Propagated relevance; the pivot check "would a spike of $j$ now flip $k$" -- the
-causal test that becomes the flip effect.}
+\paragraph{No feedback.} Our first rule needed no feedback pathway at all. Each neuron's
+noise is a perturbation of its own input; correlating a local trace of that perturbation
+with the broadcast TD error gives an update whose expectation splits into a REINFORCE-like
+perturbation gradient and a reward-modulated, Hebbian-like \emph{drift}
+(Appendix~\ref{app:perturbation}). With one scalar it learned to control a planar arm
+through eight layers with frozen motor pools, and to play Snake with frozen motor pools,
+where e-prop with random feedback did not learn. But its credit is a scalar: as the network
+grows the variance of perturbation estimates grows with the number of perturbed units
+\citep{Werfel2005LearningCurves}, and the rule learns slowly far from the output.
+
+\paragraph{Relevance and the causal test.} A neuron can only use credit if it can move the
+output. Asking which neurons are \emph{relevant} led us to a causal test, checked at the
+synapse: would a spike of $j$, now, flip its target $k$ across threshold? Propagated back
+from the outputs, such checks identify the neurons on live causal paths.
+
+\paragraph{The flip effect.} Under soma noise the yes/no test has an exact graded form, the
+change in $k$'s firing probability caused by $j$'s spike. It is a number every synapse can
+compute, and it is the first hop of the mean Jacobian. The rest of this section builds
+the credit pathway on it.
 
 \subsection{The flip effect}
-\todo{$\Delta_{kj} = P(z_k{=}1 \mid z_j{=}1) - P(z_k{=}1 \mid z_j{=}0)$ from $k$'s pre-noise
-margin and noise amplitude (erfc), computed per synapse each step; exact first hop of the
-mean Jacobian; needs stochastic neurons (the same noise the perturbation rule used).}
+\label{sec:flip}
+
+Let $M_k$ be the pre-noise margin of neuron $k$, $M_k=\bar V_k-(\vartheta+\beta a_k)$
+(set to $-\infty$ while refractory), with the contribution of the current inputs included,
+and $\sigma_k$ its noise amplitude. A spike of $j$ contributed $w_{kj}z_j$ to $M_k$. The flip
+effect of $j$ on $k$ is
+\begin{equation}
+\Delta_{kj}=\Phi\!\left(\frac{M_k+w_{kj}(1-z_j)}{\sigma_k}\right)-
+\Phi\!\left(\frac{M_k-w_{kj}z_j}{\sigma_k}\right),
+\label{eq:flip}
+\end{equation}
+the firing probability of $k$ with $j$'s spike minus without it. It is exact, not a
+surrogate derivative: it is the finite difference that a spike causes, and it is large only
+when $k$ is near threshold, where a spike can matter. Every quantity in
+Eq.~\eqref{eq:flip} is available at the synapse $j\to k$: its weight, the presynaptic spike,
+and the postsynaptic margin and noise amplitude. No weight is copied anywhere: the
+backward value is sent over the same synapse, by the same synaptic machinery.
+
+The expectation of $\Delta_{kj}$ over the noise is the mean Jacobian of $k$'s spike with
+respect to $j$'s for one step. If every target $k$ knew its own total credit $C_k$, the
+quantity $\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$, summed over $j$'s outgoing synapses,
+would be $j$'s total credit, one step earlier. The remaining question is where $C_k$ comes
+from.
 
 \subsection{Learned feedback links}
-\todo{$C_j = \sum_m B_{jm} L_m$; $\text{Back}_j = \sum_k \Delta_{kj} C_k$ over the real
-synapses; NLMS $\Delta B_{jm} = \eta(\text{Back}_j - C_j) L_m / \sum L^2$ (both on the same
-$L$, timing); fixed point = mean Jacobian, bootstrapped like TD. Hidden credit
-$\text{PG}_j = \text{Back}_j$ enters e-prop's eligibility.}
+\label{sec:links}
+
+Each hidden neuron $j$ holds $r$ feedback links from the error sources (the output pools,
+or, with relays, the layer above; Section~\ref{sec:relay}), each carrying a scalar $L_m$, and
+forms
+\begin{equation}
+C_j=\sum_{m}B_{jm}L_m .
+\label{eq:c}
+\end{equation}
+It sends $C_j$ back through its incoming synapses (each presynaptic neuron $i$ receives
+$\Delta_{ji}C_j$) and receives $\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$ from its targets. The
+links learn by normalised least mean squares on the first hop,
+\begin{equation}
+\Delta B_{jm}=\eta_B\,\frac{(\mathrm{Back}_j-C_j)\,L_m}{\sum_{m'}L_{m'}^2},
+\label{eq:nlms}
+\end{equation}
+with $\mathrm{Back}_j$ and $C_j$ compared on the same carriers $L$ (the two quantities
+arrive with different delays; the implementation aligns them, Appendix~\ref{app:impl}).
+The fixed point is $C_j=\mathbb E[\sum_k\Delta_{kj}C_k\mid L]$: each estimate is regressed on
+its targets' estimates, so credit is bootstrapped through depth exactly as a TD value is
+bootstrapped through time. The sources publish their own learning signal ($C=L$), which
+anchors the recursion. The hidden neuron's e-prop learning signal is
+$\mathrm{Back}_j$, the first hop through its targets' learned estimates, which is
+correlated with $j$'s real effect even when $C_j$ itself is still poor.
+
+\paragraph{What is local.} The forward synapse computes $\Delta$ from its own weight and the
+two neurons' state; the feedback links are ordinary synapses with their own plasticity;
+every update uses the synapse's two neurons and the broadcast TD error. Memory per neuron
+is a handful of scalars ($C$, Back, the carriers), per synapse its eligibility trace, and
+per feedback link one weight.
 
 \subsection{Relays: no wires from the outputs}
-\todo{Carriers relayed one layer at a time ($K$ channels); sources publish their $L$;
-normalisation; gates tried and why the ungated normalised relay wins on the deep arch
-(carriers compound $\times$50/layer).}
+\label{sec:relay}
+
+Links from the output pools to every neuron are a strong assumption in a deep network. With
+\emph{relays}, each population's links come only from the populations one step closer to
+the sources along the forward connections. Every neuron publishes a carrier, the
+normalised sum of the carriers it receives (a source's carrier is its own $L$), so carriers
+are random projections of the source signals, one step older per layer. With $K$ relay
+channels, each neuron relays $K$ independent carriers and its $C$ reads all $Kr$ links
+jointly. Equation~\eqref{eq:nlms} is unchanged. We also tried relaying through random
+multiplicative gates with instrumental-variable updates, which in a toy doubled the size of
+the deep credit; on deep spiking networks the gated carriers compounded by
+$\approx50\times$ per layer and the credit lost alignment, and the normalised ungated relay
+is used throughout.
 
 \subsection{Composing objectives}
-\todo{Any local error is a source: policy score (pools), value field ($-VE$), self-prediction
-dendrites. Linear composition; bounded memory. Weighting is the open problem.}
+\label{sec:compose}
+
+Nothing in Eqs.~\eqref{eq:flip}--\eqref{eq:nlms} refers to the policy. Any population that
+holds a local error can publish it as a source, and the credit pathway carries the sum:
+since $\mathrm{Back}$ and $C$ are linear in the sources, the regression learns the mean
+Jacobian of a weighted sum of objectives. We use three: the motor pools' policy score; the
+value field's value error, published as $-c\,\mathrm{VE}$, so that hidden neurons are
+credited for features that improve the critic; and self-prediction errors of dendrites
+that predict the input (Section~\ref{sec:results-compose}). Memory does not grow with the
+number of sources: they share the carriers and the links. The open problem is their
+weighting: a source whose credit is much larger than the task's dominates the hidden layers.
 
 \subsection{Optimisation at depth}
-\todo{Deep credit is tiny ($C^2 \sim 10^{-7}$ at L1 of 8L) yet well aligned (cos 0.5--0.7);
-AdaBelief's $\epsilon = 10^{-8}$ throttled it; $\epsilon = 10^{-30}$ on plastic layers.}
+\label{sec:eps}
 
+Deep credit is small but well aligned. On the eight-layer network the summed squared credit
+per neuron at the bottom layer is $\sim10^{-7}$ per ten episodes, while its cosine with the
+first hop it regresses on is $0.5$--$0.7$. With AdaBelief \citep{zhuang2020adabelief} the
+update is $m/(\sqrt{s}+\epsilon)$; with the default $\epsilon=10^{-8}$ the denominator was
+set by $\epsilon$, not by the gradient, and the deep layers barely moved. Setting
+$\epsilon=10^{-30}$ on the plastic hidden layers \pending{: more than doubles eight-layer
+performance} (Section~\ref{sec:results-depth}). The fix changes no rule; it lets the
+optimiser normalise each weight's update by its own gradient scale.
+
+% ===========================================================================
 \section{Experiments}
 \label{sec:results}
 
+\paragraph{Task and protocol.} Snake on a $5\times5$ board with an egocentric view,
+Poisson rate-coded into input spikes; we report apples per game averaged over the last
+100 games. Networks are stacks of excitatory--inhibitory ALIF layers with sparse, spatially
+structured connections ($20\times20\times3$ E and $15\times15\times3$ I per layer), then a
+field layer and the motor pools (Appendix~\ref{app:arch}). Training is strictly online,
+$8\cdot10^6$ steps, batch 1, an update every step. In all experiments the motor pools are
+frozen (pools-frozen); in most the top hidden layer is frozen too (top-frozen), so that
+credit must cross a layer of fixed weights before it is useful. All runs use relays and
+the same hyperparameters; we report every seed.
+
 \subsection{Toys: does the learned Jacobian align?}
-\todo{learn\_jacobian\_toy: per-layer cos(C, exact Jacobian), depth; fbl vs random
-feedback; self-prediction dendrites (0.966 vs 0.61 on sparse-task toy).}
+\label{sec:results-toy}
+
+On a rate-model toy with eight recurrent layers and a sparse task error (present on 5\% of
+steps), \method{} reaches $0.61\pm0.04$ accuracy (6 seeds)\pending{: random-feedback and
+exact-Jacobian references; per-layer cosine with the exact Jacobian}. When only the bottom
+half of the layers is plastic, the exact mean Jacobian reaches $0.45$, \method{} $0.54$
+and a frozen network $0.32$: credit that crosses four frozen layers is usable.
 
 \subsection{Moving frozen outputs through frozen layers}
-\begin{table}[H]
+\label{sec:results-depth}
+
+\begin{table}[t]
 \centering\small
-\caption{Snake, motor pools frozen. Final progress (last 100 episodes), per seed.}
+\caption{Snake, motor pools frozen. Apples per game, last 100 games, at the end of
+training, per seed. ``+V'': value-error source.}
+\label{tab:depth}
+\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lll}
 \toprule
-Setting & \method{} & e-prop (random $B$)\\
+Setting & \method{} & e-prop\\
 \midrule
-4L, pools frozen & 8.36 \pending{: seeds} & \tbd \\
-4L, pools + top hidden frozen & 7.8 / 6.8 / 5.0 & $\approx$0.2 (2 seeds)\\
-4L, only bottom hidden plastic & 2.6 / 2.4 / 1.9 & \tbd \\
-6L, pools + top hidden frozen (+ value src) & 3.36 / 3.50 / 4.16 & \tbd \\
-8L, pools + top hidden frozen (+ value src) & 2.00 / 1.41 & \tbd \\
-8L, same, $\epsilon=10^{-30}$ & \pending{: 2.5 @ 9.9k, 1.8 @ 12.8k} & \tbd \\
+4L, pools frozen & 8.36 & \tbd\\
+4L, top-frozen & 7.8 / 6.8 / 5.0 & 0.2 / 0.2\\
+4L, top-frozen, +V & 7.86 / 7.50 / 7.95 & \tbd\\
+4L, only bottom plastic & 2.6 / 2.4 / 1.9 & \tbd\\
+6L, top-frozen, +V & 3.36 / 3.50 / 4.16 & \tbd\\
+8L, top-frozen, +V & 2.00 / 1.41 & \tbd\\
+8L, same, $\epsilon=10^{-30}$ & 2.51 / 1.80$^\ast$ & \tbd\\
 \bottomrule
 \end{tabular}
+
+\smallskip
+\footnotesize $^\ast$ still running (40--60\% of training).\pending{}
 \end{table}
-\todo{e-prop baselines at 6L/8L under the same protocol; $\epsilon$ for e-prop too.}
+
+Table~\ref{tab:depth} summarises depth. With four layers and the top hidden layer frozen,
+\method{} learns to $6.5\pm0.8$ apples per game, close to the $8.4$ reached with the top
+layer plastic; e-prop with random feedback, whose feedback reaches every neuron, stays at
+$\approx0.2$. The architecture matters: in a deep network whose forward weights are weak
+(mean scale $0.85$, $\approx15$\,Hz), the true Jacobian itself vanishes, the squared first
+hop shrinking $30$--$300\times$ per layer, and no learned estimate can recover it; with
+stronger forward weights (mean scale $2.07$, $\approx40$\,Hz) the first hop stays of order
+$10^{-2}$--$1$ and its cosine with the learned $C$ stays at $0.5$--$0.74$ at every layer,
+including in eight-layer networks built from the same layers.\pending{: e-prop at 6L and 8L
+under the same protocol; 4L rerun with $\epsilon=10^{-30}$ for both rules.}
 
 \subsection{Does credit reach the bottom?}
-\begin{table}[H]
+\label{sec:results-bottom}
+
+\begin{table}[t]
 \centering\small
-\caption{6L, pools + top hidden frozen, value source. Layers L1--L2 treated as stated;
-L3--L5 learn as usual. Final progress, 3 seeds, mean $\pm$ s.e.}
+\caption{6L, top-frozen, value source. Layers L1--L2 treated as stated; L3--L5 learn
+with \method{}. Final apples per game, mean $\pm$ s.e.\ over 3 seeds.}
+\label{tab:bottom}
+\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lll}
 \toprule
 L1--L2 & finals & mean\\
 \midrule
-learn (task credit) & 3.36 / 3.50 / 4.16 & 3.67 $\pm$ 0.25\\
+\method{} & 3.36 / 3.50 / 4.16 & 3.67 $\pm$ 0.25\\
 frozen & 2.57 / 2.71 / 3.36 & 2.88 $\pm$ 0.24\\
-scrambled credit (random sign / neuron) & 2.96 / 2.49 / 2.73 & 2.73 $\pm$ 0.14\\
-plastic, task credit off & 0.11 / 0.30 (stopped; silent) & --\\
-self-supervised (prediction only) & 0.41 (stopped) & --\\
+scrambled credit & 2.96 / 2.49 / 2.73 & 2.73 $\pm$ 0.14\\
+plastic, no task credit & 0.11 / 0.30$^\dagger$ & --\\
+self-supervised only & 0.41$^\dagger$ & --\\
 \bottomrule
 \end{tabular}
+
+\smallskip
+\footnotesize $^\dagger$ stopped early (at 4.5--12k of $\approx$20k games).
 \end{table}
-\todo{Feature probe of L1--L2 codes; 8L version (no benefit at default $\epsilon$; rerun with
-$\epsilon$ fix).}
+
+Learning in the lower layers could help for reasons unrelated to credit, for instance by
+settling their firing rates. Table~\ref{tab:bottom} separates the possibilities on a
+six-layer network in which L1--L2 are four and five synaptic steps below the frozen top
+layer. With L1--L2 frozen, the network reaches $2.88\pm0.24$; with \method{} in L1--L2,
+$3.67\pm0.25$. Replacing their credit by the same credit multiplied by a fixed random sign
+per neuron (same size, no direction) gives $2.73\pm0.14$, no better than freezing, and
+worse than freezing early in training. With task credit removed but the rest of their
+plasticity (spike cost, homeostasis) kept, L1--L2 fall silent (6--7\,Hz) and the network
+does not learn. The gap between frozen and learned grows late in training (equal up to
+$\approx$6k games, $0.8$ at 15k). The credit that reaches the bottom of the network
+therefore does directional work there.\pending{: the same test at eight layers with
+$\epsilon=10^{-30}$ (at the default $\epsilon$, freezing L1--L2 of 8L cost nothing); linear
+probes of the L1--L2 code.}
 
 \subsection{Composing objectives}
-\todo{Value source: 4L top-frozen 7.77 $\pm$ 0.14 vs 5.97 $\pm$ 0.50; 6L 3.67 $\pm$ 0.25 vs
-2.68 $\pm$ 0.32; 8L 2.00/1.41 vs 1.31/1.45. Prediction dendrites: help in the sparse-task
-toy, hurt on snake at every weight tried (interference; self-supervised bottom worse than
-frozen).}
+\label{sec:results-compose}
+
+\paragraph{Value.} Publishing the value field's error as a second source improves
+four-layer top-frozen performance from $5.97\pm0.50$ to $7.77\pm0.14$ (3 seeds each) and
+six-layer from $2.68\pm0.32$ to $3.67\pm0.25$; at eight layers the difference is within
+noise (2.00 / 1.41 against 1.31 / 1.45). Value prediction is a dense, task-relevant target:
+it rewards features that tell how the game is going, every step.
+
+\paragraph{Self-prediction.} We gave every neuron of a layer a sparse lateral
+\emph{prediction dendrite}, synapses from its own layer that never drive its spikes, trained
+to predict the low-pass of one input neuron; its error is a source, and the dendrite's flip
+effects give its presynaptic neurons the exact first hop. In the sparse-task toy this raises
+accuracy from $0.61$ to $0.966\pm0.003$ (6 seeds; a placebo target gives $0.53$). On Snake
+it hurt at every weight tried: the prediction credit was larger than the task credit, rates
+rose, and a bottom trained only to predict the input did worse than a frozen one
+(Table~\ref{tab:bottom}). Predicting the input keeps the lower code moving without
+compressing it; in a task where precise control of frozen outputs leaves little slack, that
+interference dominates. Composition works mechanically; what to compose, and with what
+weight, is task dependent.
+
+\subsection{A second task: reaching}
+\label{sec:results-arm}
+
+\pending{: planar two-joint arm reaching moving targets, motor pools frozen, pools publish
+their own Bernoulli credit (no policy surrogate), value source; 2L first (hidden frozen
+floor running), then 4L/8L; the no-feedback perturbation rule reached curriculum level 0.36
+at 8L (all-frozen 0.003).}
 
 \subsection{The no-feedback end}
-\todo{Perturbation rule results from the archived paper: arm at 8L, snake; where its credit
-stops.}
+\label{sec:results-perturbation}
 
+\pending{: perturbation rule on the same frozen protocols: Snake with frozen pools,
+$3.50\pm0.29$ at $10^6$ steps against $-0.88\pm0.03$ for random e-prop (3 seeds, earlier
+pipeline); arm at 8L. Where its credit stops.}
+
+% ===========================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{E-prop and its feedback.} E-prop \citep{eprop2020} made gradient-based learning in
+RSNNs online; its random and adaptive variants follow feedback alignment
+\citep{Lillicrap2016} and \unverified{Nøkland 2016, direct feedback alignment}. Adaptive
+e-prop learns the feedback for the partial derivative; \method{} learns it for the total
+derivative, using the flip effect as the teacher. Learned-feedback schemes for
+non-spiking networks align the backward weights with the forward ones
+\unverified{Akrout et al.\ 2019; Kolen--Pollack}, which again targets the transpose of a
+weight, not the effect through the rest of the network.
+
+\paragraph{Synthetic gradients.} Decoupled neural interfaces \citep{Jaderberg2016} learn a
+predictor of $dE/dh$ for a layer and train it by bootstrapping from the next layer's
+predicted gradient, backpropagated through that layer's weights. \Method{} shares the
+bootstrap, but replaces the backpropagation step by the flip effect over the real synapses
+(no weight transport), predicts from relayed error carriers rather than from the layer's
+activity, and runs online in a spiking recurrent network.
+
+\paragraph{Perturbation and learned credit.} Node perturbation
+\citep{fiete2006gradient,Werfel2005LearningCurves,Hiratani2022NodePerturbation,Dalm2026NodePerturbation}
+estimates gradients from a scalar and scales poorly with size. \citet{Lansdell2023} learn
+feedback weights from perturbations, regressing on the noise-driven change in the output;
+we regress on the flip effect, which removes the noise from the estimate of each hop.
+\unverified{BP($\lambda$), 2024} uses eligibility-style traces of the backward pass.
+
+\paragraph{Local self-supervised objectives.} CLAPP \unverified{Illing et al.\ 2021}, ESPP
+\unverified{Graf, Su, Indiveri 2024} and Predictive E-prop \unverified{Noè et al.\ 2026} use
+layer-local predictive or contrastive objectives, the last as e-prop's learning signal in a
+single recurrent layer. In \method{} a prediction error is one more source whose credit is
+propagated with the task's.
+
+% ===========================================================================
 \section{Discussion}
-\todo{Relation to synthetic gradients and adaptive e-prop; what is local; biological
-reading (flip effect = causal tag, carriers = neuromodulatory channels?); limits: 8L,
-objective weighting, rate creep, single task family.}
+\label{sec:discussion}
+
+\paragraph{What makes it work.} Three ingredients are needed together. The flip effect makes
+each hop of credit exact and local, which only stochastic neurons allow. The bootstrap lets
+estimates that are each wrong at first improve one another, as in TD learning. And the
+architecture must let the true Jacobian survive depth: no learned estimate can carry credit
+that the network itself does not transmit.
+
+\paragraph{Biological reading.} The flip effect is a retrograde quantity at a synapse that
+depends on the postsynaptic neuron's proximity to threshold; the carriers are a small
+number of diffuse signals relayed between areas; the bootstrap is the same computation as
+dopamine's TD error, applied through depth instead of time. We do not claim these mappings,
+only that every quantity involved is of a kind synapses and neurons are known to carry.
+
+\paragraph{Limitations.} Eight-layer networks learn \pending{: status}, but more slowly than
+shallower ones. The weighting of composed objectives is set by hand. The firing rates of
+lower layers drift with some sources. All results are from one task family; a second
+task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
 
 \section{Conclusion}
-\todo{}
+\label{sec:conclusion}
+
+Under strictly online constraints the credit a neuron earns through the rest of a recurrent
+spiking network is not lost: it can be learned, from the causal effect of each spike on its
+targets, bootstrapped through depth, without weight transport and without wires from the
+outputs. \Method{} uses it as e-prop's learning signal, moves frozen outputs through frozen
+layers, and delivers directional credit to the bottom of six-layer networks.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
 
 \appendix
-\section{The perturbation rule and the drift}
-\todo{Condensed from paper.tex: decomposition, Hebbian structure, single-neuron analysis.}
-\section{Architecture, implementation and hyperparameters}
-\todo{d4 / d6a / d8a architectures, relay channels, GeNN implementation, timing of the NLMS.}
+\section{The Perturbation Rule and the Drift}
+\label{app:perturbation}
+Each neuron's noise $\sigma\xi_j^t$ perturbs its membrane; a synapse keeps a trace of the
+noise it was exposed to, filtered like the eligibility, and the update is the broadcast TD
+error times that trace. Its expectation splits into a REINFORCE-like perturbation gradient
+and a drift: a reward-modulated, Hebbian-like term that strengthens activity preceding
+better-than-expected outcomes and controls where the network remains plastic. The rule
+needs no feedback pathway and learns with one broadcast scalar; its variance grows with the
+number of perturbed units. \todo{Condense the decomposition, the single-neuron analysis and
+the Hebbian structure of the drift from the archived paper.}
+
+\section{Architecture}
+\label{app:arch}
+Each hidden layer is a $20\times20\times3$ grid of E and a $15\times15\times3$ grid of I ALIF
+neurons, with toroidal, spatially local projections (Gaussian profile, $\sigma=0.6$ cells
+for layer-to-layer projections). Forward E projections have mean weight scale $2.07$
+(standard deviation $0.41$), forward I projections $0.25$; the input projection $0.47$.
+A non-recurrent field layer ($15\times15$) feeds the motor pools; a value field reads the
+network for the critic. Four-, six- and eight-layer networks stack identical layers.
+\todo{Full table.}
+
+\section{Implementation}
+\label{app:impl}
+GeNN \citep{Yavuz2016GeNN} through \texttt{ml\_genn}. The flip effect and the backward value
+are computed in each forward synapse's synapse-dynamics code every step; the feedback links
+are three groups over the same random links (the learned links into $C$, a weightless twin
+into the NLMS normaliser, and, with relays, a twin carrying the carriers). Timing: synapse
+updates read the neuron state of the previous step, so $\mathrm{Back}_j$ at step $s$ and the
+$C_j$ it is compared with both depend on the carriers of step $s-2$; the NLMS update pairs
+them accordingly. Optimiser AdaBelief, learning rate $10^{-5}$, $\epsilon=10^{-30}$ on
+plastic hidden layers where stated; deterministic spike cost $0.01$; relay $K=4$ channels,
+$r=4$ links per source population. \todo{Hyperparameter table.}
 
 \end{document}
