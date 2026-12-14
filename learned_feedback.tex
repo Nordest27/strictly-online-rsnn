@@ -501,14 +501,31 @@ weighting: a source whose credit is much larger than the task's dominates the hi
 \subsection{Optimisation at depth}
 \label{sec:eps}
 
-Deep credit is small but well aligned. On the eight-layer network the summed squared credit
-per neuron at the bottom layer is $\sim10^{-7}$ per ten episodes, while its cosine with the
-first hop it regresses on is $0.5$--$0.7$. With AdaBelief \citep{zhuang2020adabelief} the
+Deep credit is small but well aligned (Figure~\ref{fig:credit}). At the start of training
+the bottom layers receive almost nothing ($10^{-17}$--$10^{-8}$ summed squared credit per
+neuron per ten games), because the bootstrapped target fills in from the top one hop at a
+time; within the first $\approx2000$ games it rises by many orders of magnitude and then
+stays roughly constant. In trained eight-layer networks the credit power falls by only
+$\approx3$--$4\times$ per layer (about $10^{3}$ from top to bottom), against
+$\approx10^{5}$ when every hidden layer is frozen, and the learned links stay aligned with
+the first hop they regress on (cosine $0.6$--$0.8$ in the excitatory layers).
+With AdaBelief \citep{zhuang2020adabelief} the
 update is $m/(\sqrt{s}+\epsilon)$; with the default $\epsilon=10^{-8}$ the denominator was
 set by $\epsilon$, not by the gradient, and the deep layers barely moved. Setting
 $\epsilon=10^{-30}$ on the plastic hidden layers raises eight-layer top-frozen performance from
 $1.75$ (2 seeds) to $2.59\pm0.13$ (3 seeds; Table~\ref{tab:depth}). The fix changes no rule; it lets the
 optimiser normalise each weight's update by its own gradient scale.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{images/credit_depth.pdf}
+\caption{Credit through eight layers (top layer frozen). (a)~Summed squared credit
+$\mathrm{Back}^2$ per excitatory neuron at the end of training, geometric mean over seeds
+($\epsilon=10^{-30}$: 3 seeds; default $\epsilon$: 2 seeds; dashed: all hidden layers frozen).
+(b)~The same at layers 1, 4 and 7 over training. (c)~Cosine between the learned links $C$
+and the first hop $\mathrm{Back}$ they regress on.}
+\label{fig:credit}
+\end{figure*}
 
 % ===========================================================================
 \section{Experiments}
