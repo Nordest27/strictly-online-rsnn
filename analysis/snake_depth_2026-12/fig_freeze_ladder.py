@@ -1,8 +1,10 @@
 """Freeze ladder: Snake (motor pools frozen), apples per game at the end of training against the number of
 hidden layers frozen from the top, for 4, 6 and 8 hidden layers.
 
-Data: runs/<name>.csv (episode, score, ep_steps; apples = score + 1). Training runs for 20000 games (and at least
-8e6 GeNN steps); final = mean of games 19901-20000. Runs stopped earlier are drawn hollow at their last 100 games.
+Data: runs/<name>.csv (episode, score, ep_steps; apples = score + 1). Training runs until both 20000 games and 8e6
+simulation steps are done (ep_steps excludes the drain steps between games, so a finished run that went past 20000
+games ends at ~7e6 summed ep_steps); final = mean of the run's last 100 games. Runs stopped earlier are drawn hollow
+at their last 100 games.
 Usage: python fig_freeze_ladder.py [out.pdf]
 """
 import csv
@@ -36,17 +38,20 @@ FLOOR = {4: ["d4all_frozen"], 8: ["d8a_frozen"]}     # every hidden layer frozen
 
 
 def final(name):
+    """(apples over the last 100 games, finished?)"""
     path = os.path.join(HERE, "runs", name + ".csv")
     if not os.path.exists(path):
         for r in csv.DictReader(open(os.path.join(HERE, "runs", "finals_from_logs.csv"))):
             if r["name"] == name:
-                return float(r["apples_last100"]), int(r["games"]) >= GAMES
+                return float(r["apples_last100"]), False
         return None, False
-    score = np.array([float(r["score"]) for r in csv.DictReader(open(path))]) + 1.0
-    n = min(len(score), GAMES)
-    if n < 100:
+    rows = list(csv.DictReader(open(path)))
+    if len(rows) < 100:
         return None, False
-    return float(score[n - 100:n].mean()), n >= GAMES
+    score = np.array([float(r["score"]) for r in rows]) + 1.0
+    steps = sum(float(r["ep_steps"]) for r in rows)
+    done = len(rows) >= GAMES and (len(rows) == GAMES or steps >= 0.85 * 8e6)
+    return float(score[-100:].mean()), done
 
 
 def main(out):
