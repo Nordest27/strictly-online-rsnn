@@ -458,7 +458,11 @@ sources.
 \paragraph{What the spiking networks use.} The experiments below use positive normalised
 relays with $K=4$. Our networks are at most eight relay steps deep, where
 Table~\ref{tab:rank} shows positive relays still close to the signed ones; the argument
-predicts that deeper networks need signed links\pending{: signed relays on the device}.
+predicts that deeper networks need signed links. The collapse is visible on the device: in
+the eight-layer Snake network the positive carriers' power grows $\approx8\times$ per layer
+going down ($1.9$ at the top, $2.5\times10^4$ at the bottom), the signature of a common
+component adding coherently, while with signed links it stays at $2.1$--$2.3$ in every
+layer\pending{: signed-relay learning results}.
 Random multiplicative gates helped in the toys and kept the deep credit's size, but by the
 argument above they do not change the usable rank, and on the spiking networks the
 unnormalised gated carriers grew $\approx16\times$ per layer.
