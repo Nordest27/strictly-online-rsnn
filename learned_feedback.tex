@@ -476,9 +476,9 @@ alignment ($0.71\pm0.12$). On the device, unnormalised gated carriers compound i
 normalisation of the ungated relay.
 
 \paragraph{What the spiking networks use.} The experiments below use positive normalised
-relays with $K=4$, which the argument above supports for their low-rank pooled credit.
-\todo{These runs are ungated; rerun with random gates, or state that gates are not used on
-the device.} The
+relays with $K=4$ and no gates, which the arguments above support for their low-rank pooled
+credit: gates leave the mean relay unchanged and did not improve the direction at equal
+channels. The
 common component is visible on the device: in the eight-layer Snake network the positive
 carriers' power grows $\approx8\times$ per layer going down ($1.9$ at the top,
 $2.5\times10^4$ at the bottom), while with signed links (Appendix~\ref{app:relays}) it stays at
