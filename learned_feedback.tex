@@ -339,9 +339,28 @@ arrive with different delays; the implementation aligns them, Appendix~\ref{app:
 The fixed point is $C_j=\mathbb E[\sum_k\Delta_{kj}C_k\mid L]$: each estimate is regressed on
 its targets' estimates, so credit is bootstrapped through depth exactly as a TD value is
 bootstrapped through time. The sources publish their own learning signal ($C=L$), which
-anchors the recursion. The hidden neuron's e-prop learning signal is
-$\mathrm{Back}_j$, the first hop through its targets' learned estimates, which is
-correlated with $j$'s real effect even when $C_j$ itself is still poor.
+anchors the recursion.
+
+\paragraph{Why every neuron needs its own credit.} The simplest feedback is one scalar shared
+by all neurons, such as the TD error itself. Multiplied by an e-prop eligibility, a shared
+scalar says how good the moment was but not which neurons should have fired more and which
+less: the sign that separates them has to come from somewhere. Random feedback supplies a
+fixed per-neuron sign; the feedback links supply a learned one, and they are what makes the
+credit a per-neuron vector rather than a broadcast.
+
+\paragraph{The mean-credit problem: live first hop, learned mean beyond.} The links see only
+the carriers $L$, never the network state, so $C_j$ can only learn the \emph{state-averaged}
+credit of $j$: how much $j$ matters on average, not in the situation at hand. Used directly
+as the learning signal, this mean credit is the same in every state, and it ignores context.
+Snake with $C_j$ as the learning signal peaked at a progress of $4.9$ and then declined with
+creeping firing rates, and in the memory toys it learned no better than frozen hidden layers.
+We therefore never learn from $C_j$ itself. The hidden neuron's e-prop learning signal is
+$\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$: the first hop is exact and live, since the flip
+effects $\Delta_{kj}$ are computed from the current margins of $j$'s actual targets, and only
+the hops beyond it use the learned mean. With $\mathrm{Back}_j$ the same Snake runs reached
+$8.9$ and held. The split is the one a TD learner makes: the immediate step is observed, the
+rest is a learned estimate. $\mathrm{Back}_j$ is also correlated with $j$'s real effect while
+$C_j$ is still poor, which is what lets the bootstrap start.
 
 \paragraph{What is local.} The forward synapse computes $\Delta$ from its own weight and the
 two neurons' state; the feedback links are ordinary synapses with their own plasticity;
@@ -353,16 +372,57 @@ per feedback link one weight.
 \label{sec:relay}
 
 Links from the output pools to every neuron are a strong assumption in a deep network. With
-\emph{relays}, each population's links come only from the populations one step closer to
-the sources along the forward connections. Every neuron publishes a carrier, the
-normalised sum of the carriers it receives (a source's carrier is its own $L$), so carriers
-are random projections of the source signals, one step older per layer. With $K$ relay
-channels, each neuron relays $K$ independent carriers and its $C$ reads all $Kr$ links
-jointly. Equation~\eqref{eq:nlms} is unchanged. We also tried relaying through random
-multiplicative gates with instrumental-variable updates, which in a toy doubled the size of
-the deep credit; on deep spiking networks the gated carriers compounded by
-$\approx50\times$ per layer and the credit lost alignment, and the normalised ungated relay
-is used throughout.
+\emph{relays}, each population's links come only from the population one step closer to the
+sources along the forward connections, and each neuron publishes a \emph{carrier} for the
+layer below. A source's carrier is its own $L$; a hidden neuron's carrier is a combination of
+the $r$ carriers its own links read. Carriers are therefore random projections of the source
+signals, one step older per layer, and Eq.~\eqref{eq:nlms} is unchanged: $C_j$ regresses
+$\mathrm{Back}_j$ on whatever carriers $j$ reads. The links are random, not the forward
+synapses reversed: restricting them to $j$'s real targets lowered the deep alignment in a
+toy (cosine with the true gradient four layers below the top $-0.02\pm0.10$ against
+$+0.20\pm0.09$, 3 seeds), because the carriers then follow the same paths as the flip
+effects and add no independent information.
+
+How the carriers are combined decides whether credit survives depth. Three problems arise,
+and each has a fix.
+
+\paragraph{Averaging collapses the carriers.} The natural carrier is the normalised sum of
+the incoming carriers. Repeated over layers, averaging mixes every carrier towards the same
+few directions: deep neurons receive nearly identical carriers, and their links can no
+longer tell the sources apart. In a 32-layer toy, eight layers below the top, the credit's
+cosine with the true gradient is $0.07\pm0.06$ with averaging (6 seeds).
+
+\paragraph{Random gates: relay everything, average nothing.} Instead of averaging, every
+feedback link is multiplied by an independent random gate, redrawn every step (in the
+simplest form, a neuron relays one randomly chosen incoming carrier per step). The carrier
+is then a different random combination at each step: over time every incoming carrier is
+relayed, but none is averaged away, and the NLMS regression, which runs across steps, sees
+many independent mixtures. In the same toy the cosine rises to $0.30\pm0.09$. With
+pooled credit like Snake's (64 output neurons in 4 pools, 16 layers) gated relays beat
+direct links to four output neurons at depth ($0.60$ against $-0.07$ eight layers below).
+The gate's scale cancels in the normalised regression (uniform and exponential gates give
+the same direction), but its distribution sets the size of the deep credit: exponential
+gates (mean 1) keep it ($0.62$ of the true size eight layers below, against $0.07$ for
+uniform gates). The gate is a hash of the link's two neuron indices and the step, so it
+needs no stored state. Gate noise in the regressor biases $B$ towards zero (errors in
+variables); taking the learning step with an independent draw or with the gate's mean, an
+instrumental variable, removes most of that loss (deep size $0.14\to0.26$ four layers
+below). The rule is noise for delivery, the expectation for learning.
+
+\paragraph{Channels: more than one carrier.} A single carrier is one number per neuron, a
+rank-one projection of the sources, and some of their information is lost at every hop.
+With $K$ relay channels each neuron relays $K$ carriers, each over its own random links
+into the same channel of the layer above, and its $C$ reads all $Kr$ links jointly. Four
+layers below the top the credit's cosine with the true gradient goes from $0.62\pm0.03$
+($K=1$) to $0.88\pm0.03$ ($K=2$) and $0.87$--$0.91$ ($K=4$--$8$), against $0.95$ for links
+to every output (3 seeds). Memory grows with $K$, not with the number of sources.
+
+\paragraph{What the spiking networks use.} Unnormalised gated carriers are not bounded: on
+the spiking networks their power grew $\approx16\times$ per layer ($\approx50\times$ with the
+instrumental update) and the credit lost alignment. The experiments below therefore use the
+normalised sum with $K=4$ channels, where the channels, rather than the gates, keep the
+carriers diverse. Bounding the gated carriers (a saturating carrier keeps the toy's
+alignment) is the natural next step.
 
 \subsection{Composing objectives}
 \label{sec:compose}
@@ -621,7 +681,9 @@ network for the critic. Four-, six- and eight-layer networks stack identical lay
 GeNN \citep{Yavuz2016GeNN} through \texttt{ml\_genn}. The flip effect and the backward value
 are computed in each forward synapse's synapse-dynamics code every step; the feedback links
 are three groups over the same random links (the learned links into $C$, a weightless twin
-into the NLMS normaliser, and, with relays, a twin carrying the carriers). Timing: synapse
+into the NLMS normaliser, and, with relays, a twin carrying the carriers). With random gates,
+each link's gate is an integer hash of its two neuron indices and the step, so all three
+groups see the same gate without storing it. Timing: synapse
 updates read the neuron state of the previous step, so $\mathrm{Back}_j$ at step $s$ and the
 $C_j$ it is compared with both depend on the carriers of step $s-2$; the NLMS update pairs
 them accordingly. Optimiser AdaBelief, learning rate $10^{-5}$, $\epsilon=10^{-30}$ on
