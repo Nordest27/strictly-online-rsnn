@@ -414,91 +414,72 @@ use: in the chain toy (depth 16) the four positive carriers of a single channel 
 $0.88$--$0.96$ of a neuron's true credit four layers below the top, and one channel aligned
 as well as four ($0.78\pm0.07$ against $0.76\pm0.10$, 3 seeds).
 
-\paragraph{Signed relays keep a rank-$Kr$ projection.} Give every relay link a fixed random
-sign, $A_{im}=\pm1/\sqrt r$ on its $r$ links. Then $\mathbb E[A_{im}A_{jm'}]=\delta_{ij}\delta_{mm'}/r$,
-and by induction over the layers
-\begin{equation}
-\mathbb E\,[p_i^{(d)}\cdot p_j^{(d)}]=\sum_{m}\mathbb E[A_{im}A_{jm}]\,
-\mathbb E\,\|p_m^{(d-1)}\|^2=\delta_{ij},
-\label{eq:signed}
-\end{equation}
-at every depth: the rows keep unit norm and stay orthogonal in expectation, so a neuron's
-$Kr$ regressors span a random, well-conditioned $Kr$-dimensional subspace whatever its
-depth, and the projection of a generic $g_i$ onto it has cosine $\approx\sqrt{Kr/M}$
-($Kr\le M$) at every depth. Finite $r$ adds fluctuations that align the rows slowly (the
-products' Lyapunov spectrum), but much more slowly than the positive collapse. The sign is a
-fixed property of each link, like the sign of a synapse; it costs nothing and needs no
-normalisation.
-
-Signed relays are therefore the choice when the credit has many dimensions (many
-objectives, or many independent outputs). With pooled credit they learn worse, although
-they can represent more of it. In the chain toy (64 outputs in four pools, depth 16, 3 seeds)
-the true time-averaged credit four layers below the top has about three effective dimensions,
-and a neuron's four signed carriers reach $0.98$--$1.00$ of it against $0.88$--$0.96$ for
-positive ones; yet the learned credit aligned $0.46\pm0.08$ against $0.78\pm0.07$. Part of
-the gap is speed: the NLMS step is split over four decorrelated directions instead of one
-dominant one, and the delay compounds down the bootstrap. A three times larger step or four
-times more steps lift signed relays to $0.61$--$0.62$ and ahead of positive ones eight layers
-below the top ($0.65\pm0.18$ against $0.59\pm0.31$), but four layers below they stay behind
-($0.62\pm0.06$ against $0.83\pm0.06$); the rest of the gap is not yet explained. Signs biased
-towards positive interpolate between the two.
-
-Table~\ref{tab:rank} measures the rank directly, for generic full-rank credit ($M=64$ sources, 64 neurons per layer, $r=4$,
-ridge regression of relative strength $10^{-3}$ standing in for a finite-time NLMS, 5
-seeds): positive relays lose their usable rank between 8 and 16 relay steps, signed relays
-keep $\sqrt{Kr/M}$ ($0.25$ for $K=1$, $0.5$ for $K=4$) to 32 steps.
-
-\begin{table}[t]
-\centering\footnotesize
-\caption{Cosine between a random credit row $g$ (centred, $g\cdot\mathbf 1=0$) and the best
-fit from one neuron's $Kr$ relayed carriers, by relay steps below the sources
-(\texttt{toys/relay\_rank\_toy.py}). For generic full-rank credit the usable rank of positive
-relays collapses with depth; signed relays keep it.}
-\label{tab:rank}
-\begin{tabular}{lcccccc}
-\toprule
-relay & $d=1$ & 2 & 4 & 8 & 16 & 32\\
-\midrule
-positive, $K=1$ & 0.25 & 0.21 & 0.21 & 0.20 & 0.05 & 0.06\\
-signed, $K=1$   & 0.25 & 0.22 & 0.23 & 0.24 & 0.24 & 0.24\\
-positive, $K=4$ & 0.46 & 0.49 & 0.48 & 0.46 & 0.20 & 0.21\\
-signed, $K=4$   & 0.46 & 0.50 & 0.50 & 0.49 & 0.50 & 0.51\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph{Channels.} The $Kr$ in these bounds is why channels matter: one channel gives a
-neuron $r$ regressors, $K$ channels give $Kr$, and the reachable cosine grows as $\sqrt{Kr}$.
-In the chain toy the deep credit's alignment four layers below the top rises from
+\paragraph{Channels.} Each channel gives a deep neuron one more fixed projection, so $K$
+channels give it $K$ usable directions however deep it is. In the chain toy (gated relays,
+depth 8) the deep credit's alignment four layers below the top rises from
 $0.62\pm0.03$ ($K=1$) to $0.88\pm0.03$ ($K=2$) and $0.87$--$0.91$ ($K=4$--$8$), against
 $0.95$ for links to every output (3 seeds). Memory grows with $K$, not with the number of
 sources.
 
-\paragraph{Learned relays.} Between the two, relay weights can learn the credit's dominant
-directions. With Hebbian relay weights (Oja's rule on a neuron's own linked carriers, and
-Sanger's competition across its channels) every deep neuron receives the top principal
-directions of the source signals, a subspace iteration over depth. On low-rank credit with
-noise this was the best design in a linear toy (cosine $0.94$ at 32 relay steps against
-$0.87$ signed and $0.62$ positive), and the worst on flat, high-rank credit ($0.30$ against
-$0.67$), where the learned directions collapse. In the spiking-network chain toy with pooled
-credit, Hebbian weights did not improve on positive relays (four layers below the top
-$0.74\pm0.11$ against $0.76\pm0.10$, $K=4$, 3 seeds): for low-rank credit the positive
-relays' fixed projections already suffice.
+\paragraph{Random gates.} With random gates every link $m$ of neuron $j$ is scaled, each
+step, by an independent gate $\gamma_m\ge0$ with $\mathbb E\gamma_m=1$ and
+$\mathrm{Var}\,\gamma_m=\sigma^2$ (exponential gates: $\sigma^2=1$), drawn independently of
+everything else. The gate scales everything the link delivers: the regressor
+$x_m=\gamma_m v_m$ ($v_m$ the linked carrier), the credit $C_j=\sum_m B_{jm}x_m$, and the
+carrier $c_j=\sum_m x_m$ that $j$ publishes. Three consequences follow.
 
-\paragraph{Gated relays.} Random multiplicative gates on the links leave the mean relay
-unchanged: their expectation is the same positive relay, so they add no direction to what a
-deep neuron can reach. What they change is what passes on. A neuron's carrier and its $C_j$
-share the gates, so the carrier it publishes is weighted, link by link, by the sources its own
-$B$ found relevant, and the specialisation of the neurons above is passed down through the
-second moments, not only their mean. In the toys the gates kept the deep credit's size and
-improved its alignment.
+\emph{The mean relay is unchanged.} $\mathbb E[c_j\mid v]=\sum_m v_m$, so in expectation a
+gated relay is the positive relay above, with the same fixed projections. Gates add no
+direction that a deep neuron could reach.
+
+\emph{The feedback weights are ridge-regularised.} The NLMS fixed point solves
+$\mathbb E[xx^\top]B_j=\mathbb E[x\,\mathrm{Back}_j]$. $\mathrm{Back}_j$ is assembled from the
+credits of $j$'s forward targets, which use their own gates, so it is independent of $j$'s
+gates, and $\mathbb E[\gamma_m\gamma_{m'}]=1+\sigma^2\delta_{mm'}$ gives
+\begin{equation}
+B_j^\ast=\bigl(\mathbb E[vv^\top]+\sigma^2 D\bigr)^{-1}\mathbb E[v\,\mathrm{Back}_j],\qquad
+D=\mathrm{diag}\bigl(\mathbb E[v_m^2]\bigr),
+\label{eq:gate-ridge}
+\end{equation}
+a ridge regression whose penalty on each link is $\sigma^2$ times that link's power: training
+with multiplicative input noise is Tikhonov regularisation \citep{Bishop1995,Wager2013}.
+Positive carriers are nearly collinear (they converge to the same mean), so
+$\mathbb E[vv^\top]$ has one large eigenvalue and small ones. Without the penalty the small
+directions are fitted from a noisy, bootstrapped target, and the variance is passed down the
+bootstrap. With $\sigma^2=1$ the penalty is of the order of the carriers' own power: the fit
+keeps the common direction and damps the rest. The price is a shrunken $B_j$; in the chain
+toy, an instrument (the NLMS step taken with a second, independent gate, which removes the
+penalty) recovered half of the lost size and raised the alignment four layers below the top
+from $0.87\pm0.03$ to $0.92\pm0.03$ (depth 8, $K=4$, 3 seeds).
+
+\emph{Credit and carrier share their fluctuations.} Because $C_j$ and $c_j$ see the same
+gates,
+\begin{equation}
+\mathbb E[c_j C_j\mid v]=\Bigl(\sum_m v_m\Bigr)\Bigl(\sum_m B_{jm}v_m\Bigr)
++\sigma^2\sum_m B_{jm}v_m^2 .
+\label{eq:gate-cov}
+\end{equation}
+The first term involves only the mean carrier. The second weights each link by $j$'s own
+learned $B_{jm}$, so it carries $j$'s specialisation, which link by link it found relevant.
+Without gates it is absent. It enters a reader $i$'s regression whenever $j$ is also one of
+$i$'s forward targets ($\mathrm{Back}_i$ contains $\Delta_{ji}C_j$, and relays link to the
+population that contains $i$'s targets). This is how gated relays pass on more than the mean
+they learn: the means merge with depth, the specialisation travels through the second
+moment.
+
+\emph{Evidence.} In the chain toy with pooled credit (depth 16, 3--4 seeds), exponential gates
+kept the deep credit's size eight layers below the top ($0.62$ of the exact one, against
+$0.02$ with Bernoulli gates), but did not align better than ungated positive relays four
+layers below the top ($0.57$ against $0.78\pm0.07$).
 
 \paragraph{What the spiking networks use.} The experiments below use positive normalised
-relays with $K=4$, which the argument above supports for their low-rank pooled credit. The
+relays with $K=4$, which the argument above supports for their low-rank pooled credit.
+\todo{These runs are ungated; rerun with random gates, or state that gates are not used on
+the device.} The
 common component is visible on the device: in the eight-layer Snake network the positive
 carriers' power grows $\approx8\times$ per layer going down ($1.9$ at the top,
-$2.5\times10^4$ at the bottom), while with signed links it stays at $2.1$--$2.3$ in every
-layer. The growth is a matter of size, which normalisation and the optimiser absorb
+$2.5\times10^4$ at the bottom), while with signed links (Appendix~\ref{app:relays}) it stays at
+$2.1$--$2.3$ in every layer. The growth is a matter of size, which normalisation and the optimiser absorb
 (Section~\ref{sec:eps}); unnormalised gated carriers grew $\approx16\times$ per layer.
 
 \subsection{Composing objectives}
@@ -716,14 +697,15 @@ shallower ones. The weighting of composed objectives is set by hand. The firing 
 lower layers drift with some sources. All results are from one task family; a second
 task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
 
-\paragraph{Future work: adapting the relay rank.} Fixed relays trade low-rank against high-rank
-credit. Signed relays keep a rank-$Kr$ projection per neuron at any depth. Hebbian (Oja/Sanger)
-relay weights compress dominant directions and copy them to every neuron, but collapse when
-the credit spectrum is flat. In linear toys, a fixed mix of the two improves one regime at the
-cost of the other. Two local rank tests, run on a neuron's own incoming carriers, failed to set
-the mix: compressed inputs inflate the test, and signed inputs are decorrelated by design, so a
-few links cannot see the global rank. How a network can adapt its feedback rank to where the
-credit needs it, with local rules, remains open.
+\paragraph{Future work: relays for many-dimensional credit.} Positive relays give every deep
+neuron the same $K$ fixed projections, enough for the low-rank credit of our tasks but not for
+credit with many dimensions (many objectives, many independent outputs). Appendix~\ref{app:relays}
+collects the alternatives we tried. Signed relays keep a rank-$Kr$ projection per neuron at any
+depth, but learned more slowly and worse on pooled credit, in every arrangement tried. Hebbian
+relay weights compress the dominant directions and copy them to every neuron, but collapse on
+flat spectra. Mixing them trades one regime for the other, and two local tests of the credit's
+rank failed to set the mix. How a network can adapt its feedback rank to where the credit needs
+it, with local rules, remains open.
 
 \section{Conclusion}
 \label{sec:conclusion}
@@ -775,5 +757,89 @@ $C_j$ it is compared with both depend on the carriers of step $s-2$; the NLMS up
 them accordingly. Optimiser AdaBelief, learning rate $10^{-5}$, $\epsilon=10^{-30}$ on
 plastic hidden layers where stated; deterministic spike cost $0.01$; relay $K=4$ channels,
 $r=4$ links per source population. \todo{Hyperparameter table.}
+
+
+\section{Relay Variants}
+\label{app:relays}
+These variants were tested in toys and are left for future work (Section~\ref{sec:discussion}).
+
+\paragraph{Signed relays keep a rank-$Kr$ projection.} Give every relay link a fixed random
+sign, $A_{im}=\pm1/\sqrt r$ on its $r$ links. Then $\mathbb E[A_{im}A_{jm'}]=\delta_{ij}\delta_{mm'}/r$,
+and by induction over the layers
+\begin{equation}
+\mathbb E\,[p_i^{(d)}\cdot p_j^{(d)}]=\sum_{m}\mathbb E[A_{im}A_{jm}]\,
+\mathbb E\,\|p_m^{(d-1)}\|^2=\delta_{ij},
+\label{eq:signed}
+\end{equation}
+at every depth: the rows keep unit norm and stay orthogonal in expectation, so a neuron's
+$Kr$ regressors span a random, well-conditioned $Kr$-dimensional subspace whatever its
+depth, and the projection of a generic $g_i$ onto it has cosine $\approx\sqrt{Kr/M}$
+($Kr\le M$) at every depth. Finite $r$ adds fluctuations that align the rows slowly (the
+products' Lyapunov spectrum), but much more slowly than the positive collapse. The sign is a
+fixed property of each link, like the sign of a synapse; it costs nothing and needs no
+normalisation.
+
+Signed relays are therefore the choice when the credit has many dimensions (many
+objectives, or many independent outputs). With pooled credit they learn worse, although
+they can represent more of it. In the chain toy (64 outputs in four pools, depth 16, 3 seeds)
+the true time-averaged credit four layers below the top has about three effective dimensions,
+and a neuron's four signed carriers reach $0.98$--$1.00$ of it against $0.88$--$0.96$ for
+positive ones; yet the learned credit aligned $0.46\pm0.08$ against $0.78\pm0.07$. Part of
+the gap is speed: the NLMS step is split over four decorrelated directions instead of one
+dominant one, and the delay compounds down the bootstrap. A three times larger step or four
+times more steps lift signed relays to $0.61$--$0.62$ and ahead of positive ones eight layers
+below the top ($0.65\pm0.18$ against $0.59\pm0.31$), but four layers below they stay behind
+($0.62\pm0.06$ against $0.83\pm0.06$); the rest of the gap is not yet explained. Signs biased
+towards positive interpolate between the two.
+
+Table~\ref{tab:rank} measures the rank directly, for generic full-rank credit ($M=64$ sources, 64 neurons per layer, $r=4$,
+ridge regression of relative strength $10^{-3}$ standing in for a finite-time NLMS, 5
+seeds): positive relays lose their usable rank between 8 and 16 relay steps, signed relays
+keep $\sqrt{Kr/M}$ ($0.25$ for $K=1$, $0.5$ for $K=4$) to 32 steps.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Cosine between a random credit row $g$ (centred, $g\cdot\mathbf 1=0$) and the best
+fit from one neuron's $Kr$ relayed carriers, by relay steps below the sources
+(\texttt{toys/relay\_rank\_toy.py}). For generic full-rank credit the usable rank of positive
+relays collapses with depth; signed relays keep it.}
+\label{tab:rank}
+\begin{tabular}{lcccccc}
+\toprule
+relay & $d=1$ & 2 & 4 & 8 & 16 & 32\\
+\midrule
+positive, $K=1$ & 0.25 & 0.21 & 0.21 & 0.20 & 0.05 & 0.06\\
+signed, $K=1$   & 0.25 & 0.22 & 0.23 & 0.24 & 0.24 & 0.24\\
+positive, $K=4$ & 0.46 & 0.49 & 0.48 & 0.46 & 0.20 & 0.21\\
+signed, $K=4$   & 0.46 & 0.50 & 0.50 & 0.49 & 0.50 & 0.51\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Signed and positive in parallel, or in sequence.} Biasing the signs towards
+positive interpolates between the two designs. Positive links in the top four layers with
+signed links below behave exactly like positive relays: below the positive layers every linked
+carrier is already close to the same mean, and a signed sum of nearly identical vectors is
+still that vector. A signed channel next to a positive one, both from the top, aligned worse
+than two positive channels four layers below the top ($0.38\pm0.21$ against $0.56\pm0.10$,
+depth 16, 3 seeds).
+
+\paragraph{Learned relays.} Between the two, relay weights can learn the credit's dominant
+directions. With Hebbian relay weights (Oja's rule on a neuron's own linked carriers, and
+Sanger's competition across its channels) every deep neuron receives the top principal
+directions of the source signals, a subspace iteration over depth. On low-rank credit with
+noise this was the best design in a linear toy (cosine $0.94$ at 32 relay steps against
+$0.87$ signed and $0.62$ positive), and the worst on flat, high-rank credit ($0.30$ against
+$0.67$), where the learned directions collapse. In the spiking-network chain toy with pooled
+credit, Hebbian weights did not improve on positive relays (four layers below the top
+$0.74\pm0.11$ against $0.76\pm0.10$, $K=4$, 3 seeds): for low-rank credit the positive
+relays' fixed projections already suffice.
+
+\paragraph{Adapting the mix.} A fixed mix of Hebbian and signed channels trades low-rank against
+high-rank credit. We tried to gate each channel between the two with a local test of the
+credit's rank (the power a Hebbian channel captures relative to its inputs). On the neuron's
+own inputs the test is inflated by the compression above it, so the gates open everywhere.
+On a parallel signed stream the inputs are decorrelated by design, so the test cannot see the
+global rank.
 
 \end{document}
