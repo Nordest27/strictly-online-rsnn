@@ -1,0 +1,262 @@
+% ============================================================================
+%  Learned feedback for online deep credit assignment in recurrent spiking
+%  networks  (working draft, started 2026-12-14)
+%
+%  Successor of paper.tex (kept as the archive of the perturbation-rule paper).
+%  Story: from a broadcast scalar (perturbation rule + drift) through the
+%  relevance / causal flip test to a learned mean Jacobian (learned feedback,
+%  "fbl") relayed through depth. Numbers marked \pending are from runs still
+%  going or with too few seeds; ml_genn commits are given in comments.
+% ============================================================================
+% -- TEXT SIZE: article supports 10/11/12pt only. For 9pt/9.5pt, swap
+%    "article" for "extarticle" below and set [9pt,twocolumn] (identical
+%    otherwise). Keep it here so the whole document rescales from one place.
+\documentclass[10pt,twocolumn]{article}
+
+% -- MARGINS / DENSITY: tighter than article's defaults so the two columns
+%    carry more text. Loosen margin= to 1in, or widen columnsep, to taste.
+\usepackage[letterpaper,margin=0.5in,bottom=0.9in,footskip=0.4in,columnsep=0.2in]{geometry}
+
+\usepackage{fontspec}
+% Fonts are loaded by file name (from the TeX distribution / tectonic bundle),
+% not by system font name, so the build does not depend on installed fonts.
+\setmainfont{lmroman10}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]   % Latin Modern Roman
+\setsansfont{IBMPlexSans}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold,
+  ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]   % IBM Plex Sans
+\usepackage{amsmath,amssymb,amsfonts}
+\IfFileExists{bbm.sty}{\usepackage{bbm}}{\providecommand{\mathbbm}[1]{\mathbf{##1}}} % \mathbbm{1} (bbm if available, else bold fallback)
+\usepackage{graphicx}
+\usepackage{float}               % [H]
+\usepackage{booktabs}            % \toprule etc.
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage[round]{natbib}       % author-year; -> \citep, \citet
+\usepackage{authblk}
+\usepackage{caption}
+\usepackage{sectsty}          % sans-serif headings (numbered), serif body
+\sectionfont{\sffamily}
+\subsectionfont{\sffamily\normalsize}
+\captionsetup{font=small,labelfont={sf,bf}}
+
+\graphicspath{{images/}{figures/}}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\sffamily\footnotesize Learned feedback for online deep credit in RSNNs}
+\fancyfoot[R]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+\fancyfoot[L]{\sffamily\footnotesize Learned feedback for online deep credit in RSNNs}
+\fancyfoot[R]{\sffamily\small\thepage}
+  \fancyfoot[R]{\sffamily\small\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.4pt}
+}
+
+\AtBeginDocument{\thispagestyle{empty}}  % suppress header+footer on page 1
+
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\usepackage{xcolor}
+\newcommand{\pending}[1]{\textcolor{red}{\bfseries[PENDING RERUN#1]}}
+% references suggested during editing that still have to be checked and added to references.bib
+\newcommand{\unverified}[1]{\textcolor{orange}{\bfseries[CITE, UNVERIFIED: #1]}}
+\newcommand{\todo}[1]{\textcolor{red}{\bfseries[TODO: #1]}}
+\newcommand{\tbd}{\textcolor{red}{\bfseries ?}} % table cell still to be filled
+
+\newcommand{\variant}[1]{\textsf{#1}} % variant tags, as named in figure legends
+
+% -- FLOAT PLACEMENT: let full-width (figure*) floats take more of a page so
+%    they do not queue up and drift past the text that references them.
+\setcounter{dbltopnumber}{3}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+
+\newcommand{\method}{learned feedback}
+\newcommand{\Method}{Learned feedback}
+
+% ---------------------------------------------------------------------------
+\title{\sffamily\bfseries Learning the Jacobian Online: Transport-Free Credit
+Assignment Through Depth in Recurrent Spiking Networks\thanks{Code and experiments:
+\url{https://github.com/Nordest27/ml_genn}.}}
+\author[1]{Edgar Sarria Tenes}
+\affil[1]{Affiliation \\ \texttt{edgar.sarria@estudiantat.upc.edu}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Online learning rules for recurrent spiking networks, e-prop chief among them, deliver
+credit through fixed random feedback or feedback that mirrors the readout, and so carry
+only the partial derivative of the loss: the credit a neuron earns through other neurons
+is, in the words of the original work, not available online. We show that it can be
+learned online, locally and without weight transport. Neuronal noise makes the causal
+effect of a spike on its targets well defined: the flip effect, the change in a target's
+firing probability caused by the spike, is computed by each synapse from quantities it
+already has. Sent back over the real synapses, it gives every neuron the first hop of its
+credit; learned feedback links regress that first hop on a few relayed error carriers,
+so each neuron's own estimate bootstraps the mean Jacobian of the network, like a
+temporal-difference value, but through depth. In a strictly online reinforcement-learning
+task with frozen motor pools and frozen hidden layers, the rule moves the frozen outputs
+through two frozen layers (\pending{: 4L top-frozen 7.8 / 6.8 / 5.0}) where e-prop with
+random feedback does not learn (\pending{: 0.2}); task credit reaching the bottom layers
+of a six-layer network does directional work there (learned vs frozen vs scrambled
+bottom), and \pending{: eight-layer result with the optimiser fix}. Any local error
+becomes a credit source on the same pathway (policy, value, prediction), with memory that
+does not grow with time, depth or the number of objectives.
+\end{abstract}
+
+% ===========================================================================
+\section{Introduction}
+\label{sec:intro}
+\todo{Setting: strictly online RL in RSNNs (single stream, per-step local updates, never
+reset). The credit problem in depth: e-prop's learning signal is $\partial E/\partial z$
+via fixed $B$; adaptive e-prop mirrors $W^{\text{out}}$; neurons with no output synapse get
+random credit; the total derivative "is not available online" \citep{eprop2020}.}
+
+\todo{Our path, driven by the constraints: (i) a broadcast scalar (perturbation rule +
+drift) learns without any feedback (arm at 8L) but its credit does not reach structure
+far from the output; (ii) relevance: which neurons can move the output, and the causal
+pivot check; (iii) the flip effect: that check made graded and exact under noise;
+(iv) the learned Jacobian, bootstrapped through relays.}
+
+\todo{Contributions list.}
+
+\section{Related Work}
+\label{sec:related}
+\todo{e-prop and variants \citep{eprop2020}; feedback alignment / DFA \citep{Lillicrap2016}
+\unverified{Nokland 2016 DFA}; learned / mirrored feedback \unverified{Akrout 2019 weight
+mirrors; Kolen-Pollack}; perturbation-learned feedback \citep{Lansdell2023}; synthetic
+gradients / DNI \citep{Jaderberg2016} -- the closest relative: a learned, bootstrapped
+predictor of $dE/dz$, but trained with weight transport, non-spiking, offline unrolling;
+BP($\lambda$) \unverified{2024}; RTRL approximations \citep{RTRL,UORO,OSTL};
+node perturbation \citep{fiete2006gradient,Werfel2005LearningCurves,Dalm2026NodePerturbation};
+self-supervised local objectives \unverified{CLAPP (Illing 2021); ESPP (Graf, Su, Indiveri
+2024); Predictive E-prop (No\`e et al.\ 2026)}.}
+
+\section{Setting and Background}
+\label{sec:background}
+\todo{ALIF RSNN with soma noise; strictly online protocol; actor--critic with motor pools
+and a value field; e-prop eligibility traces; notation $z$, $V$, noise $\sigma$.}
+
+\section{From a Broadcast Scalar to a Learned Jacobian}
+\label{sec:method}
+
+\subsection{No feedback: the perturbation rule and the drift}
+\todo{Summary of the archived paper: update = REINFORCE-like part + drift; learns the arm at
+8L with no feedback pathway; limits. Details to an appendix.}
+
+\subsection{Relevance and the causal test}
+\todo{Propagated relevance; the pivot check "would a spike of $j$ now flip $k$" -- the
+causal test that becomes the flip effect.}
+
+\subsection{The flip effect}
+\todo{$\Delta_{kj} = P(z_k{=}1 \mid z_j{=}1) - P(z_k{=}1 \mid z_j{=}0)$ from $k$'s pre-noise
+margin and noise amplitude (erfc), computed per synapse each step; exact first hop of the
+mean Jacobian; needs stochastic neurons (the same noise the perturbation rule used).}
+
+\subsection{Learned feedback links}
+\todo{$C_j = \sum_m B_{jm} L_m$; $\text{Back}_j = \sum_k \Delta_{kj} C_k$ over the real
+synapses; NLMS $\Delta B_{jm} = \eta(\text{Back}_j - C_j) L_m / \sum L^2$ (both on the same
+$L$, timing); fixed point = mean Jacobian, bootstrapped like TD. Hidden credit
+$\text{PG}_j = \text{Back}_j$ enters e-prop's eligibility.}
+
+\subsection{Relays: no wires from the outputs}
+\todo{Carriers relayed one layer at a time ($K$ channels); sources publish their $L$;
+normalisation; gates tried and why the ungated normalised relay wins on the deep arch
+(carriers compound $\times$50/layer).}
+
+\subsection{Composing objectives}
+\todo{Any local error is a source: policy score (pools), value field ($-VE$), self-prediction
+dendrites. Linear composition; bounded memory. Weighting is the open problem.}
+
+\subsection{Optimisation at depth}
+\todo{Deep credit is tiny ($C^2 \sim 10^{-7}$ at L1 of 8L) yet well aligned (cos 0.5--0.7);
+AdaBelief's $\epsilon = 10^{-8}$ throttled it; $\epsilon = 10^{-30}$ on plastic layers.}
+
+\section{Experiments}
+\label{sec:results}
+
+\subsection{Toys: does the learned Jacobian align?}
+\todo{learn\_jacobian\_toy: per-layer cos(C, exact Jacobian), depth; fbl vs random
+feedback; self-prediction dendrites (0.966 vs 0.61 on sparse-task toy).}
+
+\subsection{Moving frozen outputs through frozen layers}
+\begin{table}[H]
+\centering\small
+\caption{Snake, motor pools frozen. Final progress (last 100 episodes), per seed.}
+\begin{tabular}{lll}
+\toprule
+Setting & \method{} & e-prop (random $B$)\\
+\midrule
+4L, pools frozen & 8.36 \pending{: seeds} & \tbd \\
+4L, pools + top hidden frozen & 7.8 / 6.8 / 5.0 & $\approx$0.2 (2 seeds)\\
+4L, only bottom hidden plastic & 2.6 / 2.4 / 1.9 & \tbd \\
+6L, pools + top hidden frozen (+ value src) & 3.36 / 3.50 / 4.16 & \tbd \\
+8L, pools + top hidden frozen (+ value src) & 2.00 / 1.41 & \tbd \\
+8L, same, $\epsilon=10^{-30}$ & \pending{: 2.5 @ 9.9k, 1.8 @ 12.8k} & \tbd \\
+\bottomrule
+\end{tabular}
+\end{table}
+\todo{e-prop baselines at 6L/8L under the same protocol; $\epsilon$ for e-prop too.}
+
+\subsection{Does credit reach the bottom?}
+\begin{table}[H]
+\centering\small
+\caption{6L, pools + top hidden frozen, value source. Layers L1--L2 treated as stated;
+L3--L5 learn as usual. Final progress, 3 seeds, mean $\pm$ s.e.}
+\begin{tabular}{lll}
+\toprule
+L1--L2 & finals & mean\\
+\midrule
+learn (task credit) & 3.36 / 3.50 / 4.16 & 3.67 $\pm$ 0.25\\
+frozen & 2.57 / 2.71 / 3.36 & 2.88 $\pm$ 0.24\\
+scrambled credit (random sign / neuron) & 2.96 / 2.49 / 2.73 & 2.73 $\pm$ 0.14\\
+plastic, task credit off & 0.11 / 0.30 (stopped; silent) & --\\
+self-supervised (prediction only) & 0.41 (stopped) & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+\todo{Feature probe of L1--L2 codes; 8L version (no benefit at default $\epsilon$; rerun with
+$\epsilon$ fix).}
+
+\subsection{Composing objectives}
+\todo{Value source: 4L top-frozen 7.77 $\pm$ 0.14 vs 5.97 $\pm$ 0.50; 6L 3.67 $\pm$ 0.25 vs
+2.68 $\pm$ 0.32; 8L 2.00/1.41 vs 1.31/1.45. Prediction dendrites: help in the sparse-task
+toy, hurt on snake at every weight tried (interference; self-supervised bottom worse than
+frozen).}
+
+\subsection{The no-feedback end}
+\todo{Perturbation rule results from the archived paper: arm at 8L, snake; where its credit
+stops.}
+
+\section{Discussion}
+\todo{Relation to synthetic gradients and adaptive e-prop; what is local; biological
+reading (flip effect = causal tag, carriers = neuromodulatory channels?); limits: 8L,
+objective weighting, rate creep, single task family.}
+
+\section{Conclusion}
+\todo{}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{The perturbation rule and the drift}
+\todo{Condensed from paper.tex: decomposition, Hebbian structure, single-neuron analysis.}
+\section{Architecture, implementation and hyperparameters}
+\todo{d4 / d6a / d8a architectures, relay channels, GeNN implementation, timing of the NLMS.}
+
+\end{document}
