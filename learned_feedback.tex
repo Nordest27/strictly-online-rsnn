@@ -409,7 +409,10 @@ mean, which would cancel the centred pool credit, but one fixed random projectio
 sources. With $K$ channels every deep neuron reads the same $K$ projections. That loses
 credit only if the credit has more than $K$ dimensions. The policy credit of our tasks does
 not: with $n_{\text{pool}}$ pools it lives in $n_{\text{pool}}-1$ dimensions (three for Snake),
-which $K=4$ generic projections span at any depth.
+which $K=4$ generic projections span at any depth. The merging is also slow at the depths we
+use: in the chain toy (depth 16) the four positive carriers of a single channel still reach
+$0.88$--$0.96$ of a neuron's true credit four layers below the top, and one channel aligned
+as well as four ($0.78\pm0.07$ against $0.76\pm0.10$, 3 seeds).
 
 \paragraph{Signed relays keep a rank-$Kr$ projection.} Give every relay link a fixed random
 sign, $A_{im}=\pm1/\sqrt r$ on its $r$ links. Then $\mathbb E[A_{im}A_{jm'}]=\delta_{ij}\delta_{mm'}/r$,
@@ -428,10 +431,17 @@ fixed property of each link, like the sign of a synapse; it costs nothing and ne
 normalisation.
 
 Signed relays are therefore the choice when the credit has many dimensions (many
-objectives, or many independent outputs). On low-rank credit they spread a neuron's
-regressors over directions that carry none of it: in the chain toy with pooled credit
-(64 outputs in four pools, depth 16) they aligned worse than positive relays four layers
-below the top ($0.46\pm0.08$ against $0.78\pm0.07$, 3 seeds).
+objectives, or many independent outputs). With pooled credit they learn worse, although
+they can represent more of it. In the chain toy (64 outputs in four pools, depth 16, 3 seeds)
+the true time-averaged credit four layers below the top has about three effective dimensions,
+and a neuron's four signed carriers reach $0.98$--$1.00$ of it against $0.88$--$0.96$ for
+positive ones; yet the learned credit aligned $0.46\pm0.08$ against $0.78\pm0.07$. Part of
+the gap is speed: the NLMS step is split over four decorrelated directions instead of one
+dominant one, and the delay compounds down the bootstrap. A three times larger step or four
+times more steps lift signed relays to $0.61$--$0.62$ and ahead of positive ones eight layers
+below the top ($0.65\pm0.18$ against $0.59\pm0.31$), but four layers below they stay behind
+($0.62\pm0.06$ against $0.83\pm0.06$); the rest of the gap is not yet explained. Signs biased
+towards positive interpolate between the two.
 
 Table~\ref{tab:rank} measures the rank directly, for generic full-rank credit ($M=64$ sources, 64 neurons per layer, $r=4$,
 ridge regression of relative strength $10^{-3}$ standing in for a finite-time NLMS, 5
