@@ -686,6 +686,15 @@ shallower ones. The weighting of composed objectives is set by hand. The firing 
 lower layers drift with some sources. All results are from one task family; a second
 task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
 
+\paragraph{Future work: adapting the relay rank.} Fixed relays trade low-rank against high-rank
+credit. Signed relays keep a rank-$Kr$ projection per neuron at any depth. Hebbian (Oja/Sanger)
+relay weights compress dominant directions and copy them to every neuron, but collapse when
+the credit spectrum is flat. In linear toys, a fixed mix of the two improves one regime at the
+cost of the other. Two local rank tests, run on a neuron's own incoming carriers, failed to set
+the mix: compressed inputs inflate the test, and signed inputs are decorrelated by design, so a
+few links cannot see the global rank. How a network can adapt its feedback rank to where the
+credit needs it, with local rules, remains open.
+
 \section{Conclusion}
 \label{sec:conclusion}
 
