@@ -467,10 +467,13 @@ population that contains $i$'s targets). This is how gated relays pass on more t
 they learn: the means merge with depth, the specialisation travels through the second
 moment.
 
-\emph{Evidence.} In the chain toy with pooled credit (depth 16, 3--4 seeds), exponential gates
-kept the deep credit's size eight layers below the top ($0.62$ of the exact one, against
-$0.02$ with Bernoulli gates), but did not align better than ungated positive relays four
-layers below the top ($0.57$ against $0.78\pm0.07$).
+\emph{Evidence.} In the chain toy with pooled credit (depth 16, $K=4$, 3 seeds), gates did not
+improve the direction at equal channels: four layers below the top the credit aligned
+$0.76\pm0.10$ with exponential gates and $0.83\pm0.07$ without. With the instrument they
+nearly doubled its size there ($0.22$ of the exact credit against $0.14$ ungated) at similar
+alignment ($0.71\pm0.12$). On the device, unnormalised gated carriers compound in power
+($\approx50\times$ per layer in an eight-layer network), so gates there need the carrier
+normalisation of the ungated relay.
 
 \paragraph{What the spiking networks use.} The experiments below use positive normalised
 relays with $K=4$, which the argument above supports for their low-rank pooled credit.
