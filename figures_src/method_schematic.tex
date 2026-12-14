@@ -1,0 +1,57 @@
+% Method schematic (Figure 1): one hidden neuron j, its targets k, its links from the carriers.
+% Build: conda run -n paper tectonic -X compile method_schematic.tex ; cp method_schematic.pdf ../images/
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\definecolor{fwd}{HTML}{555555}
+\definecolor{back}{HTML}{f47230}
+\definecolor{link}{HTML}{00b894}
+\definecolor{learn}{HTML}{257de0}
+\begin{document}
+\sffamily\footnotesize
+\begin{tikzpicture}[
+  neu/.style={circle,draw=fwd,thick,minimum size=7mm,inner sep=0pt,fill=white},
+  src/.style={rounded corners=2pt,draw=fwd,thick,minimum width=26mm,minimum height=6mm,fill=gray!8},
+  fw/.style={-{Stealth[length=2mm]},fwd,thick},
+  bk/.style={-{Stealth[length=2mm]},back,thick,dashed},
+  lk/.style={-{Stealth[length=2mm]},link,thick,dotted},
+  lay/.style={rounded corners=4pt,draw=gray!50,fill=gray!4},
+]
+% sources
+\node[src] (S) at (0,4.3) {sources: $L$ (policy score, $-c\,\mathrm{VE}$)};
+% layer above: targets k
+\node[neu] (k1) at (-1.6,2.6) {$k_1$};
+\node[neu] (k2) at (0,2.6) {$k_2$};
+\node[neu] (k3) at (1.6,2.6) {$k_3$};
+% layer of j
+\node[neu,draw=learn,very thick] (j) at (0,0.6) {$j$};
+\node[neu] (jb) at (-1.6,0.6) {};
+\node[neu] (jc) at (1.6,0.6) {};
+% layer below
+\node[neu] (i) at (0,-1.3) {$i$};
+\begin{scope}[on background layer]
+\node[lay,fit=(k1)(k3),inner xsep=6mm,inner ysep=2mm] (Lk) {};
+\node[lay,fit=(jb)(jc),inner xsep=6mm,inner ysep=2mm] (Lj) {};
+\end{scope}
+\node[anchor=east,gray] at (Lk.west) {layer $\ell{+}1$};
+\node[anchor=east,gray] at (Lj.west) {layer $\ell$};
+% forward synapses j->k (solid) and backward values on the same synapses (dashed, alongside)
+\foreach \k in {k1,k2,k3}{
+  \draw[fw] (j) -- (\k);
+  \draw[bk,shorten >=3.6mm,shorten <=3.6mm,transform canvas={xshift=2.2mm}] (\k.center) -- (j.center);
+}
+\node[back,anchor=east,inner sep=1pt] at (-0.95,1.55) {$\Delta_{kj}C_k$};
+\draw[fw] (i.north) -- node[right,learn,inner sep=2pt]{$\Delta w_{ji}\propto\delta\,\overline{\mathrm{Back}_j\,e_{ji}}$} (j.south);
+% links from the carriers (relays: from the layer above)
+\draw[lk] (S.east) to[out=-10,in=20,looseness=1.1] node[pos=0.25,right,link]{links $B_{jm}$} ([yshift=1mm]j.east);
+% annotations
+\node[align=left,anchor=west,font=\scriptsize] at (3.0,2.6)
+ {$\Delta_{kj}$: flip effect at synapse $j{\to}k$\\ $=P(z_k{=}1\mid z_j{=}1)-P(z_k{=}1\mid z_j{=}0)$};
+\node[align=left,anchor=west,font=\scriptsize] at (3.0,0.6)
+ {$\color{back}\mathrm{Back}_j=\textstyle\sum_k\Delta_{kj}C_k$ \ (live first hop)\\
+  $\color{link}C_j=\textstyle\sum_m B_{jm}L_m$ \ (learned mean)\\
+  NLMS: $B_{jm}\mathrel{+}=\eta_B(\mathrm{Back}_j-C_j)L_m/\lVert L\rVert^2$};
+\node[align=left,anchor=west,font=\scriptsize,gray] at (3.0,-0.6)
+ {relays: $L$ replaced by carriers\\ from layer $\ell{+}1$, one step older};
+\end{tikzpicture}
+\end{document}

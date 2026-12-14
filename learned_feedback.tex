@@ -269,6 +269,18 @@ own exact learning signals; in our main experiments the motor pools are frozen.
 \section{Method}
 \label{sec:method}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{images/method_schematic.pdf}
+\caption{\Method{} at one hidden neuron $j$. Each forward synapse $j\to k$ computes the flip
+effect $\Delta_{kj}$ from its weight and $k$'s margin, and carries $\Delta_{kj}C_k$ back
+(dashed); their sum $\mathrm{Back}_j$ is $j$'s live first hop of credit and its e-prop
+learning signal. Feedback links (dotted) from the sources, or with relays from carriers
+of the layer above, form $j$'s own learned estimate $C_j$, regressed on $\mathrm{Back}_j$
+by NLMS; $C_j$ is what $j$ sends to the layer below. No weight is copied.}
+\label{fig:method}
+\end{figure*}
+
 \subsection{From a broadcast scalar to a learned Jacobian}
 \label{sec:lineage}
 
@@ -290,7 +302,7 @@ from the outputs, such checks identify the neurons on live causal paths.
 \paragraph{The flip effect.} Under soma noise the yes/no test has an exact graded form, the
 change in $k$'s firing probability caused by $j$'s spike. It is a number every synapse can
 compute, and it is the first hop of the mean Jacobian. The rest of this section builds
-the credit pathway on it.
+the credit pathway on it (Figure~\ref{fig:method}).
 
 \subsection{The flip effect}
 \label{sec:flip}
