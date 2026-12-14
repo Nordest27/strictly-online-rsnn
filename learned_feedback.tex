@@ -657,7 +657,20 @@ probes of the L1--L2 code.}
 four-layer top-frozen performance from $5.97\pm0.50$ to $7.77\pm0.14$ (3 seeds each) and
 six-layer from $2.72\pm0.31$ to $3.67\pm0.25$; at eight layers the difference is within
 noise (2.05 / 1.44 against 1.24 / 1.49). Value prediction is a dense, task-relevant target:
-it rewards features that tell how the game is going, every step.
+it rewards features that tell how the game is going, every step. The curves
+(Figure~\ref{fig:compose}) show a trade: with the value source the network learns more
+slowly at first, but the task-only runs stall on a plateau after $\approx3$k games
+(4 and 6 layers) and the value-sourced runs pass them and keep improving.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{images/compose_curves.pdf}
+\caption{Composing objectives: top hidden layer and motor pools frozen, value error published
+as a second credit source (blue) or not (orange; same value field). Mean of the 500-game
+running mean of apples per game over seeds; band: min to max over seeds. Eight-layer runs
+are shown to their end ($>20$k games); finals in the text.}
+\label{fig:compose}
+\end{figure*}
 
 \paragraph{Self-prediction.} We gave every neuron of a layer a sparse lateral
 \emph{prediction dendrite}, synapses from its own layer that never drive its spikes, trained
@@ -735,8 +748,8 @@ number of diffuse signals relayed between areas; the bootstrap is the same compu
 dopamine's TD error, applied through depth instead of time. We do not claim these mappings,
 only that every quantity involved is of a kind synapses and neurons are known to carry.
 
-\paragraph{Limitations.} Eight-layer networks learn \pending{: status}, but more slowly than
-shallower ones. The weighting of composed objectives is set by hand. The firing rates of
+\paragraph{Limitations.} Eight-layer networks learn ($2.59\pm0.13$ apples top-frozen, against $7.8$ at four layers),
+but far less, and freezing a further layer costs more the deeper the network (Figure~\ref{fig:ladder}). The weighting of composed objectives is set by hand. The firing rates of
 lower layers drift with some sources. All results are from one task family; a second
 task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
 
