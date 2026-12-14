@@ -518,7 +518,7 @@ optimiser normalise each weight's update by its own gradient scale.
 Poisson rate-coded into input spikes; we report apples per game averaged over the last
 100 games. Networks are stacks of excitatory--inhibitory ALIF layers with sparse, spatially
 structured connections ($20\times20\times3$ E and $15\times15\times3$ I per layer), then a
-field layer and the motor pools (Appendix~\ref{app:arch}). Training is strictly online,
+policy field split at random into four motor pools, and a value field (Appendix~\ref{app:arch}). Training is strictly online,
 20{,}000 games (and at least $8\cdot10^6$ simulation steps), batch 1, an update every step;
 ``final'' is the mean of the last 100 games. In all experiments the motor pools are
 frozen (pools-frozen); in most the top hidden layer is frozen too (top-frozen), so that
@@ -762,13 +762,35 @@ the Hebbian structure of the drift from the archived paper.}
 
 \section{Architecture}
 \label{app:arch}
-Each hidden layer is a $20\times20\times3$ grid of E and a $15\times15\times3$ grid of I ALIF
-neurons, with toroidal, spatially local projections (Gaussian profile, $\sigma=0.6$ cells
-for layer-to-layer projections). Forward E projections have mean weight scale $2.07$
-(standard deviation $0.41$), forward I projections $0.25$; the input projection $0.47$.
-A non-recurrent field layer ($15\times15$) feeds the motor pools; a value field reads the
-network for the critic. Four-, six- and eight-layer networks stack identical layers.
-\todo{Full table.}
+Table~\ref{tab:arch} lists the Snake networks. Every hidden layer is the same excitatory--inhibitory
+sheet of ALIF neurons; four-, six- and eight-layer networks stack identical layers. All projections are
+toroidal and spatially local (connection probability falling with distance, peak $p_{\max}$, Gaussian width
+$\sigma$ in cells of the target sheet, plus a sparse global part $p_{\text{global}}$), with weights drawn
+around the listed mean scale. The motor pools are not a separate layer: the policy field, fed by the top
+hidden layer, is split at random into one pool per action, and the action is that of the most active pool.
+The value field is fed by the same top layer and read by the critic.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Snake network (values resolved from the run configurations; times in simulation steps,
+30 steps per move).}
+\label{tab:arch}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ll}
+\toprule
+Input & egocentric $5\times5$ view, upsampled to $20\times20\times3$, rate-coded\\
+Hidden layer & E $20\times20\times3$ (1200), I $15\times15\times3$ (675), ALIF\\
+Neuron & $\vartheta=0.61$, $\tau_m=10$, $\tau_{\text{ref}}=3$, $\tau_a=300$, $\beta=0.0174$\\
+Soma noise (hidden) & $\sigma=e^{-5}$\\
+Within a layer & E$\to$E/I and I$\to$E/I; $p_{\max}=0.79$, $\sigma=0.75$ (I: 1.42), $p_{\text{global}}=0.01$, inhibition scale 4.96\\
+Forward (E) & to next E and I; mean 2.07, s.d.\ 0.41, $\sigma=0.6$\\
+Forward (I) & to next E and I; mean 0.25, s.d.\ 0.05, $\sigma=0.6$\\
+Input projection & to L1 E and I; mean 0.47, s.d.\ 0.24, $\sigma=1.0$\\
+Policy field & $15\times15\times3$ ALIF from the top layer (mean 1.3); 4 random motor pools, frozen\\
+Value field & $15\times15\times3$ ALIF from the top layer; source $-0.05\,\mathrm{VE}$ where stated\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Implementation}
 \label{app:impl}
@@ -780,9 +802,26 @@ each link's gate is an integer hash of its two neuron indices and the step, so a
 groups see the same gate without storing it. Timing: synapse
 updates read the neuron state of the previous step, so $\mathrm{Back}_j$ at step $s$ and the
 $C_j$ it is compared with both depend on the carriers of step $s-2$; the NLMS update pairs
-them accordingly. Optimiser AdaBelief, learning rate $10^{-5}$, $\epsilon=10^{-30}$ on
-plastic hidden layers where stated; deterministic spike cost $0.01$; relay $K=4$ channels,
-$r=4$ links per source population. \todo{Hyperparameter table.}
+them accordingly. Table~\ref{tab:hparams} lists the learning hyperparameters.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Learning hyperparameters (Snake, all experiments unless stated).}
+\label{tab:hparams}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ll}
+\toprule
+Optimiser (hidden) & AdaBelief, lr $10^{-5}$, $\beta=(0.9, 0.999)$, $\epsilon=10^{-8}$ ($10^{-30}$ where stated)\\
+Motor pools & frozen (learning rate 0)\\
+Eligibility trace & $\lambda=0.965$ per step (hidden), $0.855$ (motor pools)\\
+TD & $\gamma=0.5$, $\lambda_{\text{TD}}=0.8$ per move; reward decay 0.1\\
+Spike cost & deterministic, 0.01\\
+Feedback links & $r=4$ per source population, $K=4$ relay channels, ungated\\
+Value source & gain 0.05 (``+V'')\\
+Training & batch 1, update every step; until 20{,}000 games and $8\cdot10^6$ steps\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 
 \section{Relay Variants}
