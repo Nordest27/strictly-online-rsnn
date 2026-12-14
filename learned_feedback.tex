@@ -576,10 +576,11 @@ training, per seed. ``+V'': value-error source.}
 \toprule
 Setting & \method{} & e-prop\\
 \midrule
-4L, pools frozen & 8.36 & \tbd\\
+4L, pools frozen & 8.36 & 0.18\\
 4L, top-frozen & 7.81 / 6.78 / 5.00 & 0.25$^\dagger$ / 0.34$^\dagger$\\
 4L, top-frozen, +V & 7.86 / 7.50 / 7.95 & \tbd\\
-4L, only bottom plastic & 2.58 / 2.43 / 1.63$^\dagger$ & \tbd\\
+4L, top two frozen & 2.99 / 3.57 / 2.90 & \tbd\\
+4L, only bottom plastic & 2.58 / 2.43 / 1.63$^\dagger$ & 0.20\\
 6L, top-frozen, +V & 3.36 / 3.50 / 4.16 & \tbd\\
 8L, top-frozen, +V & 2.05 / 1.44 & \tbd\\
 8L, same, $\epsilon=10^{-30}$ & 2.36 / 2.82 / 2.59$^\dagger$ & \tbd\\
@@ -597,7 +598,8 @@ Setting & \method{} & e-prop\\
 \caption{Freezing more layers from the top (Snake, motor pools frozen, base rule without value source,
 default optimiser $\epsilon$). Final apples per game; dots are seeds, lines join the means; hollow: run stopped
 before 20{,}000 games. Grey crosses: every hidden layer frozen.\pending{: missing levels, three seeds per level,
-e-prop at every level, and a ceiling per level}}
+6 and 8 layers, three seeds per level, e-prop at 6 and 8 layers. No ceiling: backprop with a
+delay learns less than \method{} (Appendix~\ref{app:live})}}
 \label{fig:ladder}
 \end{figure*}
 

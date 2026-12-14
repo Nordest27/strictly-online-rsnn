@@ -3,7 +3,7 @@ hidden layers frozen from the top, for 4, 6 and 8 hidden layers.
 
 Data: runs/<name>.csv (episode, score, ep_steps; apples = score + 1). Training runs until both 20000 games and 8e6
 simulation steps are done (ep_steps excludes the drain steps between games, so a finished run that went past 20000
-games ends at ~7e6 summed ep_steps); final = mean of the run's last 100 games. Runs stopped earlier are drawn hollow
+games ends at ~6.7-7e6 summed ep_steps); final = mean of the run's last 100 games. Runs stopped earlier are drawn hollow
 at their last 100 games.
 Usage: python fig_freeze_ladder.py [out.pdf]
 """
@@ -25,6 +25,7 @@ BLUE, ORANGE, GREY = "#257de0", "#f47230", "#8a8a8a"   # reference palette slots
 OURS = {
     (4, 0): ["d4ref_k1"],
     (4, 1): ["d4top_k1_r0", "d4top_k1_r1", "d4top_k1_r2"],
+    (4, 2): ["d4f2_s0", "d4f2_s1", "d4f2_s2"],
     (4, 3): ["d4bot_k4", "d4bot_k4_s1", "d4bot_k4_s2"],
     (6, 0): ["d6a_full"],
     (6, 1): ["d6a_top1"],
@@ -33,7 +34,7 @@ OURS = {
     (8, 3): ["d8a_low5"],
     (8, 4): ["d8a_low4", "d8a_low4_s1", "d8a_low4_s2"],
 }
-EPROP = {(4, 1): ["d4top_eprop", "d4top_eprop_s1"]}
+EPROP = {(4, 0): ["d4f0_eprop_s0"], (4, 1): ["d4top_eprop", "d4top_eprop_s1"], (4, 3): ["d4f3_eprop_s0"]}
 FLOOR = {4: ["d4all_frozen"], 8: ["d8a_frozen"]}     # every hidden layer frozen
 
 
@@ -50,7 +51,7 @@ def final(name):
         return None, False
     score = np.array([float(r["score"]) for r in rows]) + 1.0
     steps = sum(float(r["ep_steps"]) for r in rows)
-    done = len(rows) >= GAMES and (len(rows) == GAMES or steps >= 0.85 * 8e6)
+    done = len(rows) >= GAMES and (len(rows) == GAMES or steps >= 0.8 * 8e6)
     return float(score[-100:].mean()), done
 
 
