@@ -383,46 +383,85 @@ toy (cosine with the true gradient four layers below the top $-0.02\pm0.10$ agai
 $+0.20\pm0.09$, 3 seeds), because the carriers then follow the same paths as the flip
 effects and add no independent information.
 
-How the carriers are combined decides whether credit survives depth. Three problems arise,
-and each has a fix.
+How the carriers are combined decides whether credit survives depth. The question is not
+the size of the carriers (normalisation and the optimiser handle size, Section~\ref{sec:eps})
+but how much of the source signal a deep neuron can still separate.
 
-\paragraph{Averaging collapses the carriers.} The natural carrier is the normalised sum of
-the incoming carriers. Repeated over layers, averaging mixes every carrier towards the same
-few directions: deep neurons receive nearly identical carriers, and their links can no
-longer tell the sources apart. In a 32-layer toy, eight layers below the top, the credit's
-cosine with the true gradient is $0.07\pm0.06$ with averaging (6 seeds).
+\paragraph{Carriers are random projections.} Stack the $M$ source signals into
+$L\in\mathbb R^M$. Every relay step is linear, so the carrier of a neuron $d$ relay steps
+below the sources is $p_i^\top L$, with $p_i$ a row of $P_d=A_d\cdots A_1$ and $A_\ell$ the
+sparse matrix of the links ($r$ nonzero entries per row). A neuron with $K$ channels regresses
+its $\mathrm{Back}$ on the $Kr$ carriers its links read, so the best credit it can learn is
+the projection of its true mean-Jacobian row $g_i$ (its credit is $g_i^\top L$) onto the span
+of those $Kr$ rows. Two things can go wrong with depth: the rows of different neurons can
+become the same vector, and a neuron's own rows can become nearly collinear, so that the
+directions that distinguish them are too small for a finite-time regression to use.
 
-\paragraph{Random gates: relay everything, average nothing.} Instead of averaging, every
-feedback link is multiplied by an independent random gate, redrawn every step (in the
-simplest form, a neuron relays one randomly chosen incoming carrier per step). The carrier
-is then a different random combination at each step: over time every incoming carrier is
-relayed, but none is averaged away, and the NLMS regression, which runs across steps, sees
-many independent mixtures. In the same toy the cosine rises to $0.30\pm0.09$. With
-pooled credit like Snake's (64 output neurons in 4 pools, 16 layers) gated relays beat
-direct links to four output neurons at depth ($0.60$ against $-0.07$ eight layers below).
-The gate's scale cancels in the normalised regression (uniform and exponential gates give
-the same direction), but its distribution sets the size of the deep credit: exponential
-gates (mean 1) keep it ($0.62$ of the true size eight layers below, against $0.07$ for
-uniform gates). The gate is a hash of the link's two neuron indices and the step, so it
-needs no stored state. Gate noise in the regressor biases $B$ towards zero (errors in
-variables); taking the learning step with an independent draw or with the gate's mean, an
-instrumental variable, removes most of that loss (deep size $0.14\to0.26$ four layers
-below). The rule is noise for delivery, the expectation for learning.
+\paragraph{Positive relays collapse to a mean.} If the links are positive (the normalised
+sum, $A=\sqrt r\,S$ with $S$ row-stochastic), the product of random stochastic matrices is
+ergodic: $S_d\cdots S_1\to\mathbf 1\pi^\top$ at the rate $\rho^d$ of its coefficient of
+ergodicity, $\rho<1$ \citep{Seneta2006}. Every carrier of a channel tends to the same weighted
+mean $r^{d/2}\pi^\top L$ of the sources, and the parts that differ between neurons shrink
+like $\rho^d$. With $K$ channels a neuron keeps at most $K$ usable directions, $K$ weighted
+means, and the part of its credit orthogonal to them is lost exponentially with depth. Pooled
+policy credit is centred (each pool's score minus the pools' mean), so that loss is nearly
+all of it. Positive random gates do not change this: their expectation is the same positive
+relay, and the regression, which averages over steps, sees the expectation.
 
-\paragraph{Channels: more than one carrier.} A single carrier is one number per neuron, a
-rank-one projection of the sources, and some of their information is lost at every hop.
-With $K$ relay channels each neuron relays $K$ carriers, each over its own random links
-into the same channel of the layer above, and its $C$ reads all $Kr$ links jointly. Four
-layers below the top the credit's cosine with the true gradient goes from $0.62\pm0.03$
-($K=1$) to $0.88\pm0.03$ ($K=2$) and $0.87$--$0.91$ ($K=4$--$8$), against $0.95$ for links
-to every output (3 seeds). Memory grows with $K$, not with the number of sources.
+\paragraph{Signed relays keep a rank-$Kr$ projection.} Give every relay link a fixed random
+sign, $A_{im}=\pm1/\sqrt r$ on its $r$ links. Then $\mathbb E[A_{im}A_{jm'}]=\delta_{ij}\delta_{mm'}/r$,
+and by induction over the layers
+\begin{equation}
+\mathbb E\,[p_i^{(d)}\cdot p_j^{(d)}]=\sum_{m}\mathbb E[A_{im}A_{jm}]\,
+\mathbb E\,\|p_m^{(d-1)}\|^2=\delta_{ij},
+\label{eq:signed}
+\end{equation}
+at every depth: the rows keep unit norm and stay orthogonal in expectation, so a neuron's
+$Kr$ regressors span a random, well-conditioned $Kr$-dimensional subspace whatever its
+depth, and the projection of a generic $g_i$ onto it has cosine $\approx\sqrt{Kr/M}$
+($Kr\le M$) at every depth. Finite $r$ adds fluctuations that align the rows slowly (the
+products' Lyapunov spectrum), but much more slowly than the positive collapse. The sign is a
+fixed property of each link, like the sign of a synapse; it costs nothing and needs no
+normalisation.
 
-\paragraph{What the spiking networks use.} Unnormalised gated carriers are not bounded: on
-the spiking networks their power grew $\approx16\times$ per layer ($\approx50\times$ with the
-instrumental update) and the credit lost alignment. The experiments below therefore use the
-normalised sum with $K=4$ channels, where the channels, rather than the gates, keep the
-carriers diverse. Bounding the gated carriers (a saturating carrier keeps the toy's
-alignment) is the natural next step.
+Table~\ref{tab:rank} measures this directly ($M=64$ sources, 64 neurons per layer, $r=4$,
+ridge regression of relative strength $10^{-3}$ standing in for a finite-time NLMS, 5
+seeds): positive relays lose their usable rank between 8 and 16 relay steps, signed relays
+keep $\sqrt{Kr/M}$ ($0.25$ for $K=1$, $0.5$ for $K=4$) to 32 steps.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Cosine between a random credit row $g$ (centred, $g\cdot\mathbf 1=0$) and the best
+fit from one neuron's $Kr$ relayed carriers, by relay steps below the sources
+(\texttt{toys/relay\_rank\_toy.py}). The usable rank of positive relays collapses with depth;
+signed relays keep it.}
+\label{tab:rank}
+\begin{tabular}{lcccccc}
+\toprule
+relay & $d=1$ & 2 & 4 & 8 & 16 & 32\\
+\midrule
+positive, $K=1$ & 0.25 & 0.21 & 0.21 & 0.20 & 0.05 & 0.06\\
+signed, $K=1$   & 0.25 & 0.22 & 0.23 & 0.24 & 0.24 & 0.24\\
+positive, $K=4$ & 0.46 & 0.49 & 0.48 & 0.46 & 0.20 & 0.21\\
+signed, $K=4$   & 0.46 & 0.50 & 0.50 & 0.49 & 0.50 & 0.51\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Channels.} The $Kr$ in these bounds is why channels matter: one channel gives a
+neuron $r$ regressors, $K$ channels give $Kr$, and the reachable cosine grows as $\sqrt{Kr}$.
+In the chain toy the deep credit's alignment four layers below the top rises from
+$0.62\pm0.03$ ($K=1$) to $0.88\pm0.03$ ($K=2$) and $0.87$--$0.91$ ($K=4$--$8$), against
+$0.95$ for links to every output (3 seeds). Memory grows with $K$, not with the number of
+sources.
+
+\paragraph{What the spiking networks use.} The experiments below use positive normalised
+relays with $K=4$. Our networks are at most eight relay steps deep, where
+Table~\ref{tab:rank} shows positive relays still close to the signed ones; the argument
+predicts that deeper networks need signed links\pending{: signed relays on the device}.
+Random multiplicative gates helped in the toys and kept the deep credit's size, but by the
+argument above they do not change the usable rank, and on the spiking networks the
+unnormalised gated carriers grew $\approx16\times$ per layer.
 
 \subsection{Composing objectives}
 \label{sec:compose}
