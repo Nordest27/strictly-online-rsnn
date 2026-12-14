@@ -937,4 +937,34 @@ own inputs the test is inflated by the compression above it, so the gates open e
 On a parallel signed stream the inputs are decorrelated by design, so the test cannot see the
 global rank.
 
+\section{Passing the Backward Value Directly}
+\label{app:live}
+Why regress $C$ at all, instead of letting each layer pass its backward value one hop further
+every step ($\mathrm{Back}$ computed from the next layer's $\mathrm{Back}$, not from its
+learned $C$)? Passed this way the signal is backpropagation with a delay of one hop per two
+simulation steps. We tested it in the spiking chain toy (\texttt{toys/jac\_chain\_toy.py}:
+32 neurons per layer, 16 layers, 8 outputs, a teacher task, inputs held for 30 steps; 4
+seeds). The measure is the cosine between each neuron's accumulated credit and the exact
+one; the top layer reaches $0.67$ in every arm, the practical maximum of this measure.
+
+Passed live, the credit is nearly useless deep down ($0.05$ eight and four layers below the
+top, $0.44$ two below). The fault is timing, not the hops: when each synapse instead uses
+its flip effect from $2h$ steps ago ($h$ hops below the source), an exact delay line, the
+same propagation is exact at every depth ($0.73$, $0.66$, $0.74$; correlation with the exact
+credit $1.00$). The live signal pairs the error of one moment with the network state of
+another, and the error compounds over hops. A single decaying trace of the flip effect
+(mean lag matched) holds about two hops ($0.10$, $0.16$, $0.55$), and cascades of two to
+eight traces do little better ($0.13$--$0.16$ eight below). Storing a window of states
+gives exact credit inside the window and output-link quality beyond it. Exact delay lines
+cost memory that grows with depth in every synapse; the learned links cost $r$ weights per
+neuron and are timing-free, because they regress on slow averages.
+
+On Snake the device version of the live pathway (four layers, top frozen; the motor pools'
+policy score injected as the source) gives a signal that shrinks by $\approx100\times$ in
+power per layer (from 14 at the top plastic layer to $3\cdot10^{-5}$ at the bottom, per 100
+games), stable over training, with no explosion; it learned $0.4$ apples by 2{,}000 games,
+where synthetic e-prop had $2.2$.\pending{: flushed backprop ceiling (toy running; one
+backward sweep of $L+3$ hops on the frozen state each step), and its device version if the
+toy shows a gain.}
+
 \end{document}
