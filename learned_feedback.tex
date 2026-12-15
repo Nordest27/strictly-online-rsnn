@@ -983,9 +983,34 @@ global rank.
 
 \section{Learning Without Episodic Resets}
 \label{app:episodic}
-\pending{: Snake, four layers, top-frozen, \method{} with and without the episodic resets
-(traces, value head's reward, terminal game ends), same seed, 30M steps; curves and final
-apples per game.}
+We ran \method{} on Snake with four hidden layers, the motor pools and the top hidden layer
+frozen, twice from the same seed for $30$M steps. The two runs differ only in the episodic
+resets: with them, the $\lambda$-traces and the value head's decaying reward are zeroed at the
+start of each game and the game end is terminal; without them, nothing is reset, and the
+traces and the value target carry over from one game into the next. The network state is
+never reset in either run.
+
+Both runs learn the task, and the run without resets did not do worse: it ended slightly
+above the run with resets (Table~\ref{tab:episodic}), and the two curves cross during
+training. This is a single seed, so we read it only as evidence that the resets are not what
+makes the rule work, not as evidence that removing them helps.
+
+\begin{table}[h]
+\centering
+\caption{Snake, four layers, top-frozen, \method{}, one seed, $30$M steps. Apples per game,
+mean of the last $100$ games, and the $500$-game running mean at points along training.}
+\label{tab:episodic}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{4}{c}{500-game mean at game} & final & games \\
+ & 5k & 10k & 20k & 30k & (last 100) & \\
+\midrule
+with resets    & 3.42 & 3.00 & 6.43 & 7.42 & 7.37 & 33.4k \\
+without resets & 3.74 & 3.91 & 7.03 & 7.33 & 7.90 & 31.9k \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 \section{Passing the Backward Value Directly}
 \label{app:live}
