@@ -518,15 +518,25 @@ not. When only the bottom half is plastic, so that credit must cross frozen laye
 is used, every rule learns less, and \method{} learns the most at both depths, ahead of
 truncated backpropagation through time. Credit that follows the paths of a single sample,
 as backpropagation does, is a noisier learning signal here than a live first hop into an
-average over states.\pending{: an oracle arm, the true per-state
-Jacobian estimated by counterfactual rollouts on the same update schedule, which bounds
-what state-aware credit could add; offline batched BPTT.}
+average over states.
+
+Two stronger references make the same point. Offline backpropagation through time on batches
+of 64 stored trials (surrogate gradients; the flip effect gives the same curves) reaches
+\method{}'s accuracy with every layer plastic only with several times its samples, and with
+only the bottom half plastic it stays below \method{} even with seven times the samples
+(Table~\ref{tab:toy}). An oracle that replaces the learned credit by the true per-state
+Jacobian, estimated by counterfactual rollouts from the current state and used with the same
+update (every 20th step, for the cost of the rollouts), also learns less than \method{}
+under that schedule, at both depths and both learning rates tried. In this toy, exact
+per-state credit is not what limits learning; averaging over states is an advantage, not
+only a cost.
 
 \begin{table}[t]
 \centering\small
 \caption{Toy (Section~\ref{sec:results-toy}): accuracy over the last 20\% of training,
 mean $\pm$ s.e.\ over 4 seeds (random feedback: 6 seeds). Same network and update in every
-arm; only the credit differs.}
+arm; only the credit differs. Online arms: 320k sample-steps. $^\ast$Offline, batches of 64 stored
+trials, 2.3M sample-steps (seven times more), best of three learning rates.}
 \label{tab:toy}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lcccc}
@@ -540,6 +550,7 @@ truncated BPTT & $0.86\pm.03$ & -- & $0.63\pm.01$ & $0.45\pm.01$\\
 backprop, flushed & $0.66\pm.04$ & $0.40\pm.00$ & $0.57\pm.04$ & $0.35\pm.01$\\
 backprop, delayed & $0.64\pm.01$ & $0.44\pm.01$ & $0.50\pm.02$ & $0.33\pm.00$\\
 random feedback & $0.53\pm.05$ & $0.57\pm.07$ & -- & --\\
+offline BPTT$^\ast$ & $0.99\pm.00$ & $0.90\pm.04$ & $0.72\pm.03$ & $0.45\pm.01$\\
 frozen & $0.40\pm.01$ & $0.33\pm.00$ & $0.40\pm.01$ & $0.33\pm.00$\\
 \bottomrule
 \end{tabular}
