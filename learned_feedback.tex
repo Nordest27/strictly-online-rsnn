@@ -503,10 +503,11 @@ head's decaying reward are set to zero, and the critic treats the end of a game 
 (no bootstrap and no TD error across the boundary). Neuron states, filters, baselines and
 optimiser states are kept: the network itself is never reset. Knowing where an episode ends
 is task knowledge, so these resets bend constraint (iii) slightly. Both rules use them in
-every comparison. In runs without them we have not found the results to be very different,
-but we report the episodic setting because without the resets it is less clear what the
+every comparison. In runs without them we have not found the results to be very different
+(Appendix~\ref{app:episodic}), but we report the episodic setting because without the resets it is less clear what the
 agent optimises (rewards then leak across games), and its numbers would be harder to
-interpret.
+interpret. For full compliance, the reaching task
+(Section~\ref{sec:results-arm}) is continuous: it has no episodes and no resets.
 
 \subsection{A toy where only the credit changes}
 \label{sec:results-toy}
@@ -982,6 +983,12 @@ credit's rank (the power a Hebbian channel captures relative to its inputs). On 
 own inputs the test is inflated by the compression above it, so the gates open everywhere.
 On a parallel signed stream the inputs are decorrelated by design, so the test cannot see the
 global rank.
+
+\section{Learning Without Episodic Resets}
+\label{app:episodic}
+\pending{: Snake, four layers, top-frozen, \method{} with and without the episodic resets
+(traces, value head's reward, terminal game ends), same seed, 30M steps; curves and final
+apples per game.}
 
 \section{Passing the Backward Value Directly}
 \label{app:live}
