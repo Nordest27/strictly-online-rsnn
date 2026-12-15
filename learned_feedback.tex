@@ -114,13 +114,16 @@ regress that first hop on a few error carriers relayed layer by layer from the o
 each neuron's estimate bootstraps the mean Jacobian of the network, as a temporal-difference
 value bootstraps the return, but through depth. We call the resulting rule
 \emph{\method{}}: e-prop's eligibility traces with a learned, synthetic-gradient-like
-learning signal. In a Snake task with frozen motor pools, \method{} moves the frozen
-outputs through a frozen hidden layer (four layers: $6.5\pm0.8$ apples per game against
-$\approx0.3$ for e-prop), task credit reaching the bottom of a six-layer network does
-directional work there (learned bottom $3.67\pm0.25$, frozen $2.88\pm0.24$, scrambled
-credit $2.73\pm0.14$), and eight layers learn ($2.59\pm0.13$ apples, all-frozen $0.13$). Any local error
-becomes a source on the same pathway; a value-error source adds $\approx$30\% at four and
-six layers. Memory is constant in time, depth and the number of objectives.
+learning signal. Our evidence comes from controls on a fixed network, in which only the
+rule, or only what is plastic, changes. In a Snake task with frozen motor pools,
+\method{} moves the frozen outputs through frozen hidden layers, while e-prop stays at
+the level of a network whose hidden layers never learn. Task credit that reaches the
+bottom of a six-layer network does directional work there: learning beats freezing the
+bottom, and the same credit with scrambled signs does not. In a toy network where only
+the credit changes, the learned credit learns more than credit from a directly measured
+mean Jacobian, and more than online truncated backpropagation through time. Any local error becomes a source on the same
+pathway; a value-error source helps at four and six layers. Memory is constant in time,
+depth and the number of objectives.
 \end{abstract}
 
 % ===========================================================================
@@ -272,9 +275,9 @@ own exact learning signals; in our main experiments the motor pools are frozen.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.72\textwidth]{images/method_schematic.pdf}
-\caption{\Method{} at one hidden neuron $j$. Each forward synapse $j\to k$ computes the flip
-effect $\Delta_{kj}$ from its weight and $k$'s margin, and carries $\Delta_{kj}C_k$ back
-(dashed); their sum $\mathrm{Back}_j$ is $j$'s live first hop of credit and its e-prop
+\caption{\Method{} at one hidden neuron $j$. Each synapse $j\to k$, recurrent within $j$'s
+population ($k_4$) or to the population above, computes the flip effect $\Delta_{kj}$ from its
+weight and $k$'s margin, and carries $\Delta_{kj}C_k$ back (dashed); their sum $\mathrm{Back}_j$ is $j$'s live first hop of credit and its e-prop
 learning signal. Feedback links (dotted) from the sources, or with relays from carriers
 of the layer above, form $j$'s own learned estimate $C_j$, regressed on $\mathrm{Back}_j$
 by NLMS; $C_j$ is what $j$ sends to the layer below. No weight is copied.}
@@ -364,13 +367,13 @@ credit a per-neuron vector rather than a broadcast.
 the carriers $L$, never the network state, so $C_j$ can only learn the \emph{state-averaged}
 credit of $j$: how much $j$ matters on average, not in the situation at hand. Used directly
 as the learning signal, this mean credit is the same in every state, and it ignores context.
-Snake with $C_j$ as the learning signal peaked at a progress of $4.9$ and then declined with
-creeping firing rates, and in the memory toys it learned no better than frozen hidden layers.
+On Snake, runs with $C_j$ as the learning signal peaked early and then declined as firing
+rates crept up, and in the memory toys it learned no better than frozen hidden layers.
 We therefore never learn from $C_j$ itself. The hidden neuron's e-prop learning signal is
 $\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$: the first hop is exact and live, since the flip
 effects $\Delta_{kj}$ are computed from the current margins of $j$'s actual targets, and only
-the hops beyond it use the learned mean. With $\mathrm{Back}_j$ the same Snake runs reached
-$8.9$ and held. The split is the one a TD learner makes: the immediate step is observed, the
+the hops beyond it use the learned mean. With $\mathrm{Back}_j$ the same Snake runs kept improving
+and held their level. The split is the one a TD learner makes: the immediate step is observed, the
 rest is a learned estimate. $\mathrm{Back}_j$ is also correlated with $j$'s real effect while
 $C_j$ is still poor, which is what lets the bootstrap start.
 
@@ -390,9 +393,9 @@ layer below. A source's carrier is its own $L$; a hidden neuron's carrier is a c
 the $r$ carriers its own links read. Carriers are therefore random projections of the source
 signals, one step older per layer, and Eq.~\eqref{eq:nlms} is unchanged: $C_j$ regresses
 $\mathrm{Back}_j$ on whatever carriers $j$ reads. The links are random, not the forward
-synapses reversed: restricting them to $j$'s real targets lowered the deep alignment in a
-toy (cosine with the true gradient four layers below the top $-0.02\pm0.10$ against
-$+0.20\pm0.09$, 3 seeds), because the carriers then follow the same paths as the flip
+synapses reversed: restricting them to $j$'s real targets removed the deep alignment in a
+toy (cosine with the true gradient four layers below the top near zero, against clearly
+positive with random links), because the carriers then follow the same paths as the flip
 effects and add no independent information.
 
 How the carriers are combined decides whether credit survives depth. The question is not
@@ -415,87 +418,28 @@ matrices is ergodic: $S_d\cdots S_1\to\mathbf 1\pi^\top$ at the rate $\rho^d$ of
 coefficient of ergodicity, $\rho<1$ \citep{Seneta2006}. Every carrier of a channel tends to
 the same weighted mean $r^{d/2}\pi^\top L$ of the sources, and the parts that differ between
 neurons shrink like $\rho^d$. The weights $\pi$ are set by the in-degrees of the top relay
-layer and are far from uniform (in a toy, $\|\pi-\mathbf 1/M\|/\|\mathbf 1/M\|\approx0.55$,
-and the carriers' rows correlate $0.85$--$0.91$ with $\pi$), so each channel is not the plain
+layer and are far from uniform (in a toy the carriers' rows are close to $\pi$, and $\pi$
+is far from $\mathbf 1/M$), so each channel is not the plain
 mean, which would cancel the centred pool credit, but one fixed random projection of the
 sources. With $K$ channels every deep neuron reads the same $K$ projections. That loses
 credit only if the credit has more than $K$ dimensions. The policy credit of our tasks does
 not: with $n_{\text{pool}}$ pools it lives in $n_{\text{pool}}-1$ dimensions (three for Snake),
 which $K=4$ generic projections span at any depth. The merging is also slow at the depths we
-use: in the chain toy (depth 16) the four positive carriers of a single channel still reach
-$0.88$--$0.96$ of a neuron's true credit four layers below the top, and one channel aligned
-as well as four ($0.78\pm0.07$ against $0.76\pm0.10$, 3 seeds).
+use: in the chain toy (depth 16) the four positive carriers of a single channel still span
+most of a neuron's true credit four layers below the top, and one channel aligned as well
+as four (Table~\ref{tab:chain}).
 
 \paragraph{Channels.} Each channel gives a deep neuron one more fixed projection, so $K$
-channels give it $K$ usable directions however deep it is. In the chain toy (gated relays,
-depth 8) the deep credit's alignment four layers below the top rises from
-$0.62\pm0.03$ ($K=1$) to $0.88\pm0.03$ ($K=2$) and $0.87$--$0.91$ ($K=4$--$8$), against
-$0.95$ for links to every output (3 seeds). Memory grows with $K$, not with the number of
-sources.
-
-\paragraph{Random gates.} With random gates every link $m$ of neuron $j$ is scaled, each
-step, by an independent gate $\gamma_m\ge0$ with $\mathbb E\gamma_m=1$ and
-$\mathrm{Var}\,\gamma_m=\sigma^2$ (exponential gates: $\sigma^2=1$), drawn independently of
-everything else. The gate scales everything the link delivers: the regressor
-$x_m=\gamma_m v_m$ ($v_m$ the linked carrier), the credit $C_j=\sum_m B_{jm}x_m$, and the
-carrier $c_j=\sum_m x_m$ that $j$ publishes. Three consequences follow.
-
-\emph{The mean relay is unchanged.} $\mathbb E[c_j\mid v]=\sum_m v_m$, so in expectation a
-gated relay is the positive relay above, with the same fixed projections. Gates add no
-direction that a deep neuron could reach.
-
-\emph{The feedback weights are ridge-regularised.} The NLMS fixed point solves
-$\mathbb E[xx^\top]B_j=\mathbb E[x\,\mathrm{Back}_j]$. $\mathrm{Back}_j$ is assembled from the
-credits of $j$'s forward targets, which use their own gates, so it is independent of $j$'s
-gates, and $\mathbb E[\gamma_m\gamma_{m'}]=1+\sigma^2\delta_{mm'}$ gives
-\begin{equation}
-B_j^\ast=\bigl(\mathbb E[vv^\top]+\sigma^2 D\bigr)^{-1}\mathbb E[v\,\mathrm{Back}_j],\qquad
-D=\mathrm{diag}\bigl(\mathbb E[v_m^2]\bigr),
-\label{eq:gate-ridge}
-\end{equation}
-a ridge regression whose penalty on each link is $\sigma^2$ times that link's power: training
-with multiplicative input noise is Tikhonov regularisation \citep{Bishop1995,Wager2013}.
-Positive carriers are nearly collinear (they converge to the same mean), so
-$\mathbb E[vv^\top]$ has one large eigenvalue and small ones. Without the penalty the small
-directions are fitted from a noisy, bootstrapped target, and the variance is passed down the
-bootstrap. With $\sigma^2=1$ the penalty is of the order of the carriers' own power: the fit
-keeps the common direction and damps the rest. The price is a shrunken $B_j$; in the chain
-toy, an instrument (the NLMS step taken with a second, independent gate, which removes the
-penalty) recovered half of the lost size and raised the alignment four layers below the top
-from $0.87\pm0.03$ to $0.92\pm0.03$ (depth 8, $K=4$, 3 seeds).
-
-\emph{Credit and carrier share their fluctuations.} Because $C_j$ and $c_j$ see the same
-gates,
-\begin{equation}
-\mathbb E[c_j C_j\mid v]=\Bigl(\sum_m v_m\Bigr)\Bigl(\sum_m B_{jm}v_m\Bigr)
-+\sigma^2\sum_m B_{jm}v_m^2 .
-\label{eq:gate-cov}
-\end{equation}
-The first term involves only the mean carrier. The second weights each link by $j$'s own
-learned $B_{jm}$, so it carries $j$'s specialisation, which link by link it found relevant.
-Without gates it is absent. It enters a reader $i$'s regression whenever $j$ is also one of
-$i$'s forward targets ($\mathrm{Back}_i$ contains $\Delta_{ji}C_j$, and relays link to the
-population that contains $i$'s targets). This is how gated relays pass on more than the mean
-they learn: the means merge with depth, the specialisation travels through the second
-moment.
-
-\emph{Evidence.} In the chain toy with pooled credit (depth 16, $K=4$, 3 seeds), gates did not
-improve the direction at equal channels: four layers below the top the credit aligned
-$0.76\pm0.10$ with exponential gates and $0.83\pm0.07$ without. With the instrument they
-nearly doubled its size there ($0.22$ of the exact credit against $0.14$ ungated) at similar
-alignment ($0.71\pm0.12$). On the device, unnormalised gated carriers compound in power
-($\approx50\times$ per layer in an eight-layer network), so gates there need the carrier
-normalisation of the ungated relay.
+channels give it $K$ usable directions however deep it is. In the chain toy (depth 8) the deep credit's alignment four layers below the top rises from one channel to
+two and then saturates, close to links to every output (Table~\ref{tab:chain}). Memory
+grows with $K$, not with the number of sources.
 
 \paragraph{What the spiking networks use.} The experiments below use positive normalised
-relays with $K=4$ and no gates, which the arguments above support for their low-rank pooled
-credit: gates leave the mean relay unchanged and did not improve the direction at equal
-channels. The
-common component is visible on the device: in the eight-layer Snake network the positive
-carriers' power grows $\approx8\times$ per layer going down ($1.9$ at the top,
-$2.5\times10^4$ at the bottom), while with signed links (Appendix~\ref{app:relays}) it stays at
-$2.1$--$2.3$ in every layer. The growth is a matter of size, which normalisation and the optimiser absorb
-(Section~\ref{sec:eps}); unnormalised gated carriers grew $\approx16\times$ per layer.
+relays with $K=4$, which the arguments above support for their low-rank pooled
+credit. The common component is visible on the device: in the eight-layer Snake network the power of
+positive carriers grows layer by layer going down, while with signed links
+(Appendix~\ref{app:relays}) it stays flat. The growth is a matter of size, which
+normalisation and the optimiser absorb (Section~\ref{sec:eps}).
 
 \subsection{Composing objectives}
 \label{sec:compose}
@@ -514,19 +458,19 @@ weighting: a source whose credit is much larger than the task's dominates the hi
 \label{sec:eps}
 
 Deep credit is small but well aligned (Figure~\ref{fig:credit}). At the start of training
-the bottom layers receive almost nothing ($10^{-17}$--$10^{-8}$ summed squared credit per
-neuron per ten games), because the bootstrapped target fills in from the top one hop at a
-time; within the first $\approx2000$ games it rises by many orders of magnitude and then
-stays roughly constant. In trained eight-layer networks the credit power falls by only
-$\approx3$--$4\times$ per layer (about $10^{3}$ from top to bottom), against
-$\approx10^{5}$ when every hidden layer is frozen, and the learned links stay aligned with
-the first hop they regress on (cosine $0.6$--$0.8$ in the excitatory layers).
+the bottom layers receive almost nothing, because the bootstrapped target fills in from the
+top one hop at a time; early in training it rises by many orders of magnitude and then
+stays roughly constant. In trained eight-layer networks the credit still falls from layer
+to layer, but far less than in the same network with every hidden layer frozen, and the
+learned links stay aligned with the first hop they regress on. The comparison with the
+frozen network is the point: the attenuation is set by what the network learns, not by the
+depth alone.
 With AdaBelief \citep{zhuang2020adabelief} the
 update is $m/(\sqrt{s}+\epsilon)$; with the default $\epsilon=10^{-8}$ the denominator was
 set by $\epsilon$, not by the gradient, and the deep layers barely moved. Setting
-$\epsilon=10^{-30}$ on the plastic hidden layers raises eight-layer top-frozen performance from
-$1.75$ (2 seeds) to $2.59\pm0.13$ (3 seeds; Table~\ref{tab:depth}). The fix changes no rule; it lets the
-optimiser normalise each weight's update by its own gradient scale.
+$\epsilon=10^{-30}$ on the plastic hidden layers improved eight-layer top-frozen
+performance (Table~\ref{tab:depth}). The fix changes no rule; it lets the optimiser
+normalise each weight's update by its own gradient scale.
 
 \begin{figure*}[t]
 \centering
@@ -554,14 +498,52 @@ frozen (pools-frozen); in most the top hidden layer is frozen too (top-frozen), 
 credit must cross a layer of fixed weights before it is useful. All runs use relays and
 the same hyperparameters; we report every seed.
 
-\subsection{Toys: does the learned Jacobian align?}
+\subsection{A toy where only the credit changes}
 \label{sec:results-toy}
 
-On a rate-model toy with eight recurrent layers and a sparse task error (present on 5\% of
-steps), \method{} reaches $0.61\pm0.04$ accuracy (6 seeds)\pending{: random-feedback and
-exact-Jacobian references; per-layer cosine with the exact Jacobian}. When only the bottom
-half of the layers is plastic, the exact mean Jacobian reaches $0.45$, \method{} $0.54$
-and a frozen network $0.32$: credit that crosses four frozen layers is usable.
+The cleanest test of a credit rule holds everything else fixed. In a toy of $L$ recurrent
+excitatory--inhibitory layers of stochastic binary units, a fixed random readout must
+produce a context-dependent output, so the hidden layers have to reshape what reaches it.
+Every arm uses the same network, the same update $\Delta w_{kj}\propto C_k\psi_k z_j$ and
+the same per-layer normalisation of the credit; only the direction of $C$ differs
+(Table~\ref{tab:toy}). The references are fixed random feedback (e-prop), the same live first
+hop into a mean Jacobian measured directly (a running average, used as a reference), online backpropagation through the
+current state (flushed, or with a delay of one hop per step as a device would do it), and
+online truncated backpropagation through time over the stored flip effects of the last
+$L+3$ steps.
+
+With every layer plastic, \method{} and the measured mean Jacobian both solve the task at
+four and eight layers, while random feedback and both forms of online backpropagation do
+not. When only the bottom half is plastic, so that credit must cross frozen layers before it
+is used, every rule learns less, and \method{} learns the most at both depths, ahead of
+truncated backpropagation through time. Credit that follows the paths of a single sample,
+as backpropagation does, is a noisier learning signal here than a live first hop into an
+average over states.\pending{: an oracle arm, the true per-state
+Jacobian estimated by counterfactual rollouts on the same update schedule, which bounds
+what state-aware credit could add; offline batched BPTT.}
+
+\begin{table}[t]
+\centering\small
+\caption{Toy (Section~\ref{sec:results-toy}): accuracy over the last 20\% of training,
+mean $\pm$ s.e.\ over 4 seeds (random feedback: 6 seeds). Same network and update in every
+arm; only the credit differs.}
+\label{tab:toy}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{all plastic} & \multicolumn{2}{c}{bottom half plastic}\\
+credit & $L=4$ & $L=8$ & $L=4$ & $L=8$\\
+\midrule
+\method{} & $0.98\pm.00$ & $0.97\pm.00$ & $0.77\pm.04$ & $0.55\pm.01$\\
+measured mean Jacobian & $0.98\pm.00$ & $0.94\pm.01$ & $0.62\pm.04$ & $0.44\pm.02$\\
+truncated BPTT & $0.86\pm.03$ & -- & $0.63\pm.01$ & $0.45\pm.01$\\
+backprop, flushed & $0.66\pm.04$ & $0.40\pm.00$ & $0.57\pm.04$ & $0.35\pm.01$\\
+backprop, delayed & $0.64\pm.01$ & $0.44\pm.01$ & $0.50\pm.02$ & $0.33\pm.00$\\
+random feedback & $0.53\pm.05$ & $0.57\pm.07$ & -- & --\\
+frozen & $0.40\pm.01$ & $0.33\pm.00$ & $0.40\pm.01$ & $0.33\pm.00$\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Moving frozen outputs through frozen layers}
 \label{sec:results-depth}
@@ -578,10 +560,13 @@ Setting & \method{} & e-prop\\
 \midrule
 4L, pools frozen & 8.36 & 0.18\\
 4L, top-frozen & 7.81 / 6.78 / 5.00 & 0.25$^\dagger$ / 0.34$^\dagger$\\
+4L, top-frozen, V field, no source & 6.05 / 6.78 / 5.07 & \\
 4L, top-frozen, +V & 7.86 / 7.50 / 7.95 & \tbd\\
-4L, top two frozen & 2.99 / 3.57 / 2.90 & \tbd\\
+4L, top two frozen & 2.99 / 3.57 / 2.90 & 0.14\\
 4L, only bottom plastic & 2.58 / 2.43 / 1.63$^\dagger$ & 0.20\\
+6L, top-frozen, V field, no source & 2.79 / 2.15 / 3.21 & \\
 6L, top-frozen, +V & 3.36 / 3.50 / 4.16 & \tbd\\
+8L, top-frozen, V field, no source & 1.24 / 1.49 & \\
 8L, top-frozen, +V & 2.05 / 1.44 & \tbd\\
 8L, same, $\epsilon=10^{-30}$ & 2.36 / 2.82 / 2.59$^\dagger$ & \tbd\\
 \bottomrule
@@ -597,23 +582,22 @@ Setting & \method{} & e-prop\\
 \includegraphics[width=0.85\textwidth]{images/freeze_ladder.pdf}
 \caption{Freezing more layers from the top (Snake, motor pools frozen, base rule without value source,
 default optimiser $\epsilon$). Final apples per game; dots are seeds, lines join the means; hollow: run stopped
-before 20{,}000 games. Grey crosses: every hidden layer frozen.\pending{: missing levels, three seeds per level,
-6 and 8 layers, three seeds per level, e-prop at 6 and 8 layers. No ceiling: backprop with a
-delay learns less than \method{} (Appendix~\ref{app:live})}}
+before 20{,}000 games. Grey crosses: every hidden layer frozen.\pending{: six-layer levels (runs going), e-prop at six layers}}
 \label{fig:ladder}
 \end{figure*}
 
 Table~\ref{tab:depth} summarises depth and Figure~\ref{fig:ladder} shows what happens as more of the network
-is frozen. With four layers and the top hidden layer frozen,
-\method{} learns to $6.5\pm0.8$ apples per game, close to the $8.4$ reached with the top
-layer plastic; e-prop with random feedback, whose feedback reaches every neuron, stays at
-$\approx0.3$. The architecture matters: in a deep network whose forward weights are weak
-(mean scale $0.85$, $\approx15$\,Hz), the true Jacobian itself vanishes, the squared first
-hop shrinking $30$--$300\times$ per layer, and no learned estimate can recover it; with
-stronger forward weights (mean scale $2.07$, $\approx40$\,Hz) the first hop stays of order
-$10^{-2}$--$1$ and its cosine with the learned $C$ stays at $0.5$--$0.74$ at every layer,
-including in eight-layer networks built from the same layers.\pending{: e-prop at 6L and 8L
-under the same protocol; 4L rerun with $\epsilon=10^{-30}$ for both rules.}
+is frozen. The comparison that isolates the rule is within each freezing level: the same
+network, the same frozen layers, and only the learning rule changed. At every level tested,
+\method{} learns and e-prop with random feedback, whose feedback reaches every neuron,
+stays at the level of a network whose hidden layers are all frozen. Freezing the top
+hidden layer of a four-layer network costs \method{} little; freezing more costs more, and
+deeper networks learn less, but they stay above the frozen floor. The architecture
+matters: in a deep network with weak forward weights the true Jacobian itself vanishes
+from layer to layer, and no learned estimate can recover it; with stronger forward weights
+the first hop stays large and the learned $C$ stays aligned with it at every layer,
+including in eight-layer networks built from the same layers.\pending{: e-prop at 6L
+under the same protocol.}
 
 \subsection{Does credit reach the bottom?}
 \label{sec:results-bottom}
@@ -652,14 +636,13 @@ over seeds.}
 Learning in the lower layers could help for reasons unrelated to credit, for instance by
 settling their firing rates. Table~\ref{tab:bottom} separates the possibilities on a
 six-layer network in which L1--L2 are four and five synaptic steps below the frozen top
-layer. With L1--L2 frozen, the network reaches $2.88\pm0.24$; with \method{} in L1--L2,
-$3.67\pm0.25$. Replacing their credit by the same credit multiplied by a fixed random sign
-per neuron (same size, no direction) gives $2.73\pm0.14$, no better than freezing, and
-worse than freezing early in training. With task credit removed but the rest of their
-plasticity (spike cost, homeostasis) kept, L1--L2 fall silent (6--7\,Hz) and the network
-does not learn. The gap between frozen and learned grows late in training (Figure~\ref{fig:bottom}: equal up to
-$\approx$10k games, $\approx0.8$ from 15k on), while scrambled credit is worse than freezing for most of
-training. The credit that reaches the bottom of the network
+layer. The upper layers are identical in every arm; only what L1--L2 do changes. With
+\method{} in L1--L2 the network learns more than with L1--L2 frozen. Replacing their credit
+by the same credit multiplied by a fixed random sign per neuron (same size, no direction)
+is no better than freezing. With task credit removed but the rest of their plasticity
+(spike cost, homeostasis) kept, L1--L2 fall nearly silent and the network does not learn.
+The gap between frozen and learned opens late in training (Figure~\ref{fig:bottom}), while
+scrambled credit is worse than freezing for most of training. The credit that reaches the bottom of the network
 therefore does directional work there.\pending{: the same test at eight layers with
 $\epsilon=10^{-30}$ (at the default $\epsilon$, freezing L1--L2 of 8L cost nothing); linear
 probes of the L1--L2 code.}
@@ -667,14 +650,13 @@ probes of the L1--L2 code.}
 \subsection{Composing objectives}
 \label{sec:results-compose}
 
-\paragraph{Value.} Publishing the value field's error as a second source improves
-four-layer top-frozen performance from $5.97\pm0.50$ to $7.77\pm0.14$ (3 seeds each) and
-six-layer from $2.72\pm0.31$ to $3.67\pm0.25$; at eight layers the difference is within
-noise (2.05 / 1.44 against 1.24 / 1.49). Value prediction is a dense, task-relevant target:
-it rewards features that tell how the game is going, every step. The curves
-(Figure~\ref{fig:compose}) show a trade: with the value source the network learns more
-slowly at first, but the task-only runs stall on a plateau after $\approx3$k games
-(4 and 6 layers) and the value-sourced runs pass them and keep improving.
+\paragraph{Value.} Publishing the value field's error as a second source, on the same
+network with the same value field, improves top-frozen performance at four and six layers
+(Table~\ref{tab:depth}); at eight layers we cannot separate the two. Value prediction is a
+dense, task-relevant target: it rewards features that tell how the game is going, every
+step. The curves (Figure~\ref{fig:compose}) show a trade: with the value source the network
+learns more slowly at first, but the task-only runs stall on an early plateau at four and
+six layers, and the value-sourced runs pass them and keep improving.
 
 \begin{figure*}[t]
 \centering
@@ -689,8 +671,8 @@ are shown to their end ($>20$k games); finals in the text.}
 \paragraph{Self-prediction.} We gave every neuron of a layer a sparse lateral
 \emph{prediction dendrite}, synapses from its own layer that never drive its spikes, trained
 to predict the low-pass of one input neuron; its error is a source, and the dendrite's flip
-effects give its presynaptic neurons the exact first hop. In the sparse-task toy this raises
-accuracy from $0.61$ to $0.966\pm0.003$ (6 seeds; a placebo target gives $0.53$). On Snake
+effects give its presynaptic neurons the exact first hop. In a sparse-task toy (the task error present on few steps) this
+took accuracy close to the ceiling, while a placebo target did not help. On Snake
 it hurt at every weight tried: the prediction credit was larger than the task credit, rates
 rose, and a bottom trained only to predict the input did worse than a frozen one
 (Table~\ref{tab:bottom}). Predicting the input keeps the lower code moving without
@@ -762,8 +744,9 @@ number of diffuse signals relayed between areas; the bootstrap is the same compu
 dopamine's TD error, applied through depth instead of time. We do not claim these mappings,
 only that every quantity involved is of a kind synapses and neurons are known to carry.
 
-\paragraph{Limitations.} Eight-layer networks learn ($2.59\pm0.13$ apples top-frozen), but far less than
-four-layer ones ($5$--$8$; Figure~\ref{fig:ladder}). The weighting of composed objectives is set by hand. The firing rates of
+\paragraph{Limitations.} Eight-layer networks learn, above the all-frozen floor, but far less than
+four-layer ones (Figure~\ref{fig:ladder}). Absolute scores depend on this network and its
+tuning; the claims rest on the controlled comparisons. The weighting of composed objectives is set by hand. The firing rates of
 lower layers drift with some sources. All results are from one task family; a second
 task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
 
@@ -841,9 +824,7 @@ Value field & $15\times15\times3$ ALIF from the top layer; source $-0.05\,\mathr
 GeNN \citep{Yavuz2016GeNN} through \texttt{ml\_genn}. The flip effect and the backward value
 are computed in each forward synapse's synapse-dynamics code every step; the feedback links
 are three groups over the same random links (the learned links into $C$, a weightless twin
-into the NLMS normaliser, and, with relays, a twin carrying the carriers). With random gates,
-each link's gate is an integer hash of its two neuron indices and the step, so all three
-groups see the same gate without storing it. Timing: synapse
+into the NLMS normaliser, and, with relays, a twin carrying the carriers). Timing: synapse
 updates read the neuron state of the previous step, so $\mathrm{Back}_j$ at step $s$ and the
 $C_j$ it is compared with both depend on the carriers of step $s-2$; the NLMS update pairs
 them accordingly. Table~\ref{tab:hparams} lists the learning hyperparameters.
@@ -860,7 +841,7 @@ Motor pools & frozen (learning rate 0)\\
 Eligibility trace & $\lambda=0.965$ per step (hidden), $0.855$ (motor pools)\\
 TD & $\gamma=0.5$, $\lambda_{\text{TD}}=0.8$ per move; reward decay 0.1\\
 Spike cost & deterministic, 0.01\\
-Feedback links & $r=4$ per source population, $K=4$ relay channels, ungated\\
+Feedback links & $r=4$ per source population, $K=4$ relay channels\\
 Value source & gain 0.05 (``+V'')\\
 Training & batch 1, update every step; until 20{,}000 games and $8\cdot10^6$ steps\\
 \bottomrule
@@ -890,16 +871,47 @@ normalisation.
 
 Signed relays are therefore the choice when the credit has many dimensions (many
 objectives, or many independent outputs). With pooled credit they learn worse, although
-they can represent more of it. In the chain toy (64 outputs in four pools, depth 16, 3 seeds)
-the true time-averaged credit four layers below the top has about three effective dimensions,
-and a neuron's four signed carriers reach $0.98$--$1.00$ of it against $0.88$--$0.96$ for
-positive ones; yet the learned credit aligned $0.46\pm0.08$ against $0.78\pm0.07$. Part of
-the gap is speed: the NLMS step is split over four decorrelated directions instead of one
-dominant one, and the delay compounds down the bootstrap. A three times larger step or four
-times more steps lift signed relays to $0.61$--$0.62$ and ahead of positive ones eight layers
-below the top ($0.65\pm0.18$ against $0.59\pm0.31$), but four layers below they stay behind
-($0.62\pm0.06$ against $0.83\pm0.06$); the rest of the gap is not yet explained. Signs biased
-towards positive interpolate between the two.
+they can represent more of it. In the chain toy (64 outputs in four pools, depth 16) the true
+time-averaged credit four layers below the top has only a few effective dimensions, and a
+neuron's four signed carriers span it slightly better than positive ones; yet the learned
+credit aligned clearly worse (Table~\ref{tab:chain}). Part of the gap is speed: the NLMS step
+is split over four decorrelated directions instead of one dominant one, and the delay
+compounds down the bootstrap. A larger step or more steps narrow the gap, and eight layers
+below the top signed relays then match positive ones, but four layers below they stay
+behind; the rest of the gap is not yet explained. Signs biased towards positive interpolate
+between the two.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Spiking chain toy (\texttt{toys/jac\_chain\_toy.py}): cosine between the learned
+credit and the exact credit four layers below the top, 3 seeds. Each block is one controlled
+comparison; settings differ between blocks. $^\ast$With random multiplicative gates on the
+feedback links, which the networks of Section~\ref{sec:results} do not use.}
+\label{tab:chain}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+comparison & arm & cosine\\
+\midrule
+channels (depth 8)$^\ast$ & $K=1$ & $0.62\pm0.03$\\
+ & $K=2$ & $0.88\pm0.03$\\
+ & $K=4$--$8$ & $0.87$--$0.91$\\
+ & links to every output & $0.95$\\
+\midrule
+channels (depth 16) & $K=1$ & $0.78\pm0.07$\\
+ & $K=4$ & $0.76\pm0.10$\\
+\midrule
+relay sign (depth 16, $K=1$) & positive & $0.78\pm0.07$\\
+ & signed & $0.46\pm0.08$\\
+\midrule
+parallel channels & two positive & $0.56\pm0.10$\\
+ & positive + signed & $0.38\pm0.21$\\
+\midrule
+relay weights ($K=4$) & positive & $0.76\pm0.10$\\
+ & Hebbian & $0.74\pm0.11$\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Table~\ref{tab:rank} measures the rank directly, for generic full-rank credit ($M=64$ sources, 64 neurons per layer, $r=4$,
 ridge regression of relative strength $10^{-3}$ standing in for a finite-time NLMS, 5
@@ -930,19 +942,17 @@ positive interpolates between the two designs. Positive links in the top four la
 signed links below behave exactly like positive relays: below the positive layers every linked
 carrier is already close to the same mean, and a signed sum of nearly identical vectors is
 still that vector. A signed channel next to a positive one, both from the top, aligned worse
-than two positive channels four layers below the top ($0.38\pm0.21$ against $0.56\pm0.10$,
-depth 16, 3 seeds).
+than two positive channels four layers below the top (Table~\ref{tab:chain}).
 
 \paragraph{Learned relays.} Between the two, relay weights can learn the credit's dominant
 directions. With Hebbian relay weights (Oja's rule on a neuron's own linked carriers, and
 Sanger's competition across its channels) every deep neuron receives the top principal
 directions of the source signals, a subspace iteration over depth. On low-rank credit with
-noise this was the best design in a linear toy (cosine $0.94$ at 32 relay steps against
-$0.87$ signed and $0.62$ positive), and the worst on flat, high-rank credit ($0.30$ against
-$0.67$), where the learned directions collapse. In the spiking-network chain toy with pooled
-credit, Hebbian weights did not improve on positive relays (four layers below the top
-$0.74\pm0.11$ against $0.76\pm0.10$, $K=4$, 3 seeds): for low-rank credit the positive
-relays' fixed projections already suffice.
+noise this was the best design in a linear toy, ahead of signed and positive relays even at
+32 relay steps, and the worst on flat, high-rank credit, where the learned directions
+collapse. In the spiking-network chain toy with pooled credit, Hebbian weights did not
+improve on positive relays (Table~\ref{tab:chain}): for low-rank credit the positive relays'
+fixed projections already suffice.
 
 \paragraph{Adapting the mix.} A fixed mix of Hebbian and signed channels trades low-rank against
 high-rank credit. We tried to gate each channel between the two with a local test of the
@@ -959,26 +969,37 @@ learned $C$)? Passed this way the signal is backpropagation with a delay of one 
 simulation steps. We tested it in the spiking chain toy (\texttt{toys/jac\_chain\_toy.py}:
 32 neurons per layer, 16 layers, 8 outputs, a teacher task, inputs held for 30 steps; 4
 seeds). The measure is the cosine between each neuron's accumulated credit and the exact
-one; the top layer reaches $0.67$ in every arm, the practical maximum of this measure.
+one; the top layer reaches the same practical maximum of this measure in every arm.
 
-Passed live, the credit is nearly useless deep down ($0.05$ eight and four layers below the
-top, $0.44$ two below). The fault is timing, not the hops: when each synapse instead uses
-its flip effect from $2h$ steps ago ($h$ hops below the source), an exact delay line, the
-same propagation is exact at every depth ($0.73$, $0.66$, $0.74$; correlation with the exact
-credit $1.00$). The live signal pairs the error of one moment with the network state of
-another, and the error compounds over hops. A single decaying trace of the flip effect
-(mean lag matched) holds about two hops ($0.10$, $0.16$, $0.55$), and cascades of two to
-eight traces do little better ($0.13$--$0.16$ eight below). Storing a window of states
+Passed live, the credit is nearly useless a few layers down. The fault is timing, not the
+hops: when each synapse instead uses its flip effect from $2h$ steps ago ($h$ hops below the
+source), an exact delay line, the same propagation matches the exact credit at every depth.
+The live signal pairs the error of one moment with the network state of another, and the
+error compounds over hops. A single decaying trace of the flip effect (mean lag matched)
+holds about two hops, and cascades of traces do little better. Storing a window of states
 gives exact credit inside the window and output-link quality beyond it. Exact delay lines
 cost memory that grows with depth in every synapse; the learned links cost $r$ weights per
 neuron and are timing-free, because they regress on slow averages.
 
 On Snake the device version of the live pathway (four layers, top frozen; the motor pools'
-policy score injected as the source) gives a signal that shrinks by $\approx100\times$ in
-power per layer (from 14 at the top plastic layer to $3\cdot10^{-5}$ at the bottom, per 100
-games), stable over training, with no explosion; it learned $0.4$ apples by 2{,}000 games,
-where synthetic e-prop had $2.2$.\pending{: flushed backprop ceiling (toy running; one
-backward sweep of $L+3$ hops on the frozen state each step), and its device version if the
-toy shows a gain.}
+policy score injected as the source) gives a signal that loses about two orders of
+magnitude of power per layer, stable over training and without explosion, and it learned
+far less than \method{} over the same games.
+
+\paragraph{Is backpropagation a ceiling?} In the toy where only the credit changes
+(Table~\ref{tab:toy}), neither online backpropagation through the current state nor
+truncated backpropagation through time over the stored flip effects reaches \method{}, with
+every layer plastic or only the bottom half. Two reasons make the exact gradient of a single
+trajectory a weak learning signal in stochastic spiking networks. It follows one sample of
+the noise, so it is the noisiest estimate of the mean credit that the learned links average
+over states. And the pathwise gradient of the spiking dynamics misses the creation and
+deletion of spikes: the derivative of the expected loss contains a boundary term, the
+change in firing probability caused by an input, which the flip effect supplies exactly for
+one step and surrogate gradients approximate. EventProp \citep{Wunderlich2021EventProp}
+computes the exact pathwise gradient of the deterministic network; adapted to our
+networks as an offline actor--critic, it fitted a fixed target when every layer was plastic,
+but did not move the policy through frozen spiking layers.\pending{: offline batched BPTT (flip effect and
+surrogate gradients) and the oracle arm (true per-state Jacobian by counterfactual rollouts,
+same update schedule) in the toy, which set the ceiling for this update rule.}
 
 \end{document}

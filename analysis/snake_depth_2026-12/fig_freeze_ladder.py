@@ -34,7 +34,7 @@ OURS = {
     (8, 3): ["d8a_low5"],
     (8, 4): ["d8a_low4", "d8a_low4_s1", "d8a_low4_s2"],
 }
-EPROP = {(4, 0): ["d4f0_eprop_s0"], (4, 1): ["d4top_eprop", "d4top_eprop_s1"], (4, 3): ["d4f3_eprop_s0"]}
+EPROP = {(4, 0): ["d4f0_eprop_s0"], (4, 1): ["d4top_eprop", "d4top_eprop_s1"], (4, 2): ["d4f2_eprop_s0"], (4, 3): ["d4f3_eprop_s0"]}
 FLOOR = {4: ["d4all_frozen"], 8: ["d8a_frozen"]}     # every hidden layer frozen
 
 

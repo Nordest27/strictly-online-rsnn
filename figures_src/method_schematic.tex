@@ -26,7 +26,7 @@
 % layer of j
 \node[neu,draw=learn,very thick] (j) at (0,0.6) {$j$};
 \node[neu] (jb) at (-1.6,0.6) {};
-\node[neu] (jc) at (1.6,0.6) {};
+\node[neu] (jc) at (1.6,0.6) {$k_4$};
 % layer below
 \node[neu] (i) at (0,-1.3) {$i$};
 \begin{scope}[on background layer]
@@ -41,6 +41,13 @@
   \draw[bk,shorten >=3.6mm,shorten <=3.6mm,transform canvas={xshift=2.2mm}] (\k.center) -- (j.center);
 }
 \node[back,anchor=east,inner sep=1pt] at (-0.95,1.55) {$\Delta_{kj}C_k$};
+% recurrence: j's own population is also a target (k_4), with its backward value on the same synapse
+\draw[fw] ([yshift=0.9mm]j.east) -- ([yshift=0.9mm]jc.west);
+\draw[bk] ([yshift=-0.9mm]jc.west) -- ([yshift=-0.9mm]j.east);
+\draw[fw,gray!70] (jb.east) -- (j.west);
+% recurrence in the population above
+\draw[fw,gray!70] (k1) to[bend left=35] (k2);
+\draw[fw,gray!70] (k3) to[bend right=35] (k2);
 \draw[fw] (i.north) -- node[right,learn,inner sep=2pt]{$\Delta w_{ji}\propto\delta\,\overline{\mathrm{Back}_j\,e_{ji}}$} (j.south);
 % links from the carriers (relays: from the layer above)
 \draw[lk] (S.east) to[out=-10,in=20,looseness=1.1] node[pos=0.25,right,link]{links $B_{jm}$} ([yshift=1mm]j.east);
@@ -52,6 +59,7 @@
   $\color{link}C_j=\textstyle\sum_m B_{jm}L_m$ \ (learned mean)\\
   NLMS: $B_{jm}\mathrel{+}=\eta_B(\mathrm{Back}_j-C_j)L_m/\lVert L\rVert^2$};
 \node[align=left,anchor=west,font=\scriptsize,gray] at (3.0,-0.6)
- {relays: $L$ replaced by carriers\\ from layer $\ell{+}1$, one step older};
+ {$k$: every target of $j$, recurrent ($k_4$) or not;\\ each synapse is one simulation step\\
+ relays: $L$ replaced by carriers\\ from the population above, one step older};
 \end{tikzpicture}
 \end{document}
