@@ -1009,8 +1009,8 @@ change in firing probability caused by an input, which the flip effect supplies 
 one step and surrogate gradients approximate. EventProp \citep{Wunderlich2021EventProp}
 computes the exact pathwise gradient of the deterministic network; adapted to our
 networks as an offline actor--critic, it fitted a fixed target when every layer was plastic,
-but did not move the policy through frozen spiking layers.\pending{: offline batched BPTT (flip effect and
-surrogate gradients) and the oracle arm (true per-state Jacobian by counterfactual rollouts,
-same update schedule) in the toy, which set the ceiling for this update rule.}
+but did not move the policy through frozen spiking layers. Offline batched backpropagation through
+time and an oracle with the true per-state Jacobian both stay below \method{} in the toy when credit
+must cross frozen layers (Section~\ref{sec:results-toy}).
 
 \end{document}
