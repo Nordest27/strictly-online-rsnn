@@ -201,9 +201,8 @@ A learner is \emph{strictly online} if (i) it sees a single stream of experience
 replay buffer, stored trajectory or parallel copies; (ii) every parameter is updated at
 every timestep, from quantities local to the parameter in space (its synapse, its two
 neurons, and globally broadcast scalars) and in time (state carried forward, never a
-quantity of the future or a stored past); (iii) the network state is never reset: the
-environment's episode boundaries reset the environment and the learning signals, not the
-membrane potentials, adaptation or optimiser state; and (iv) memory per parameter is
+quantity of the future or a stored past); (iii) the network state is never reset: membrane potentials, adaptation and optimiser
+state carry over from one episode to the next; and (iv) memory per parameter is
 constant in time. Table~\ref{tab:setting} lists which credit-assignment methods satisfy
 these constraints and what credit they deliver to a neuron far from the output.
 
@@ -497,6 +496,17 @@ policy field split at random into four motor pools, and a value field (Appendix~
 frozen (pools-frozen); in most the top hidden layer is frozen too (top-frozen), so that
 credit must cross a layer of fixed weights before it is useful. All runs use relays and
 the same hyperparameters; we report every seed.
+
+\paragraph{Episodes.} Learning in our experiments is episode based, which is why we report
+apples per game. At the start of each game every synapse's eligibility traces and the value
+head's decaying reward are set to zero, and the critic treats the end of a game as terminal
+(no bootstrap and no TD error across the boundary). Neuron states, filters, baselines and
+optimiser states are kept: the network itself is never reset. Knowing where an episode ends
+is task knowledge, so these resets bend constraint (iii) slightly. Both rules use them in
+every comparison. In runs without them we have not found the results to be very different,
+but we report the episodic setting because without the resets it is less clear what the
+agent optimises (rewards then leak across games), and its numbers would be harder to
+interpret.
 
 \subsection{A toy where only the credit changes}
 \label{sec:results-toy}
