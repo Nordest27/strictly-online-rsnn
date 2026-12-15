@@ -170,12 +170,7 @@ a bootstrap in depth, as temporal-difference learning is a bootstrap in time
 feedback; we call the rule \emph{\method{}}, after synthetic gradients \citep{Jaderberg2016},
 its closest relative.
 
-The rule was not designed top-down. It is the end point of a line of work in which each
-step was forced by the constraints (Section~\ref{sec:lineage}): a perturbation rule that
-needs no feedback at all and learns from one broadcast scalar; the question of which
-neurons are \emph{relevant}, which can move the output, answered by a causal test of
-whether a spike would flip its target; and the observation that, under noise, that test
-has an exact graded form.
+Appendix~\ref{app:perturbation} describes the line of work that led to the rule.
 
 \paragraph{Contributions.}
 \begin{itemize}
@@ -283,31 +278,13 @@ by NLMS; $C_j$ is what $j$ sends to the layer below. No weight is copied.}
 \label{fig:method}
 \end{figure*}
 
-\subsection{From a broadcast scalar to a learned Jacobian}
-\label{sec:lineage}
-
-\paragraph{No feedback.} Our first rule needed no feedback pathway at all. Each neuron's
-noise is a perturbation of its own input; correlating a local trace of that perturbation
-with the broadcast TD error gives an update whose expectation splits into a REINFORCE-like
-perturbation gradient and a reward-modulated, Hebbian-like \emph{drift}
-(Appendix~\ref{app:perturbation}). With one scalar it learned to control a planar arm
-through eight layers with frozen motor pools, and to play Snake with frozen motor pools,
-where e-prop with random feedback did not learn. But its credit is a scalar: as the network
-grows the variance of perturbation estimates grows with the number of perturbed units
-\citep{Werfel2005LearningCurves}, and the rule learns slowly far from the output.
-
-\paragraph{Relevance and the causal test.} A neuron can only use credit if it can move the
-output. Asking which neurons are \emph{relevant} led us to a causal test, checked at the
-synapse: would a spike of $j$, now, flip its target $k$ across threshold? Propagated back
-from the outputs, such checks identify the neurons on live causal paths.
-
-\paragraph{The flip effect.} Under soma noise the yes/no test has an exact graded form, the
-change in $k$'s firing probability caused by $j$'s spike. It is a number every synapse can
-compute, and it is the first hop of the mean Jacobian. The rest of this section builds
-the credit pathway on it (Figure~\ref{fig:method}).
-
 \subsection{The flip effect}
 \label{sec:flip}
+
+In a network of stochastic neurons, whether a spike of $j$ can move its target $k$ has an
+exact graded answer that the synapse $j\to k$ can compute. It is the first hop of the mean
+Jacobian, and the rest of this section builds the credit pathway on it
+(Figure~\ref{fig:method}).
 
 Let $M_k$ be the pre-noise margin of neuron $k$, $M_k=\bar V_k-(\vartheta+\beta a_k)$
 (set to $-\infty$ while refractory), with the contribution of the current inputs included,
@@ -711,13 +688,6 @@ their own Bernoulli credit (no policy surrogate), value source; 2L first (hidden
 floor running), then 4L/8L; the no-feedback perturbation rule reached curriculum level 0.36
 at 8L (all-frozen 0.003).}
 
-\subsection{The no-feedback end}
-\label{sec:results-perturbation}
-
-\pending{: perturbation rule on the same frozen protocols: Snake with frozen pools,
-$3.50\pm0.29$ at $10^6$ steps against $-0.88\pm0.03$ for random e-prop (3 seeds, earlier
-pipeline); arm at 8L. Where its credit stops.}
-
 % ===========================================================================
 \section{Related Work}
 \label{sec:related}
@@ -799,9 +769,30 @@ layers, and delivers directional credit to the bottom of six-layer networks.
 \bibliography{references}
 
 \appendix
-\section{The Perturbation Rule and the Drift}
+\section{From a Broadcast Scalar to a Learned Jacobian}
 \label{app:perturbation}
-Each neuron's noise $\sigma\xi_j^t$ perturbs its membrane; a synapse keeps a trace of the
+The rule is the end point of a line of work in which each step was forced by the strictly
+online constraints.
+
+\paragraph{No feedback.} Our first rule needed no feedback pathway at all. Each neuron's
+noise is a perturbation of its own input; correlating a local trace of that perturbation
+with the broadcast TD error gives an update whose expectation splits into a REINFORCE-like
+perturbation gradient and a reward-modulated, Hebbian-like \emph{drift}. With one scalar it
+learned to control a planar arm through eight layers with frozen motor pools, and to play
+Snake with frozen motor pools, where e-prop with random feedback did not learn. But its
+credit is a scalar: as the network grows the variance of perturbation estimates grows with
+the number of perturbed units \citep{Werfel2005LearningCurves}, and the rule learns slowly
+far from the output.
+
+\paragraph{Relevance and the causal test.} A neuron can only use credit if it can move the
+output. Asking which neurons are \emph{relevant} led us to a causal test, checked at the
+synapse: would a spike of $j$, now, flip its target $k$ across threshold? Propagated back
+from the outputs, such checks identify the neurons on live causal paths.
+
+\paragraph{The flip effect.} Under soma noise the yes/no test has an exact graded form, the
+change in $k$'s firing probability caused by $j$'s spike (Section~\ref{sec:flip}).
+
+\paragraph{The perturbation rule.} Each neuron's noise $\sigma\xi_j^t$ perturbs its membrane; a synapse keeps a trace of the
 noise it was exposed to, filtered like the eligibility, and the update is the broadcast TD
 error times that trace. Its expectation splits into a REINFORCE-like perturbation gradient
 and a drift: a reward-modulated, Hebbian-like term that strengthens activity preceding
@@ -809,6 +800,12 @@ better-than-expected outcomes and controls where the network remains plastic. Th
 needs no feedback pathway and learns with one broadcast scalar; its variance grows with the
 number of perturbed units. \todo{Condense the decomposition, the single-neuron analysis and
 the Hebbian structure of the drift from the archived paper.}
+
+\paragraph{Results of the no-feedback rule.}\label{sec:results-perturbation}
+
+\pending{: perturbation rule on the same frozen protocols: Snake with frozen pools,
+$3.50\pm0.29$ at $10^6$ steps against $-0.88\pm0.03$ for random e-prop (3 seeds, earlier
+pipeline); arm at 8L. Where its credit stops.}
 
 \section{Architecture}
 \label{app:arch}
