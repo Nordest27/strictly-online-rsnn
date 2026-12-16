@@ -222,7 +222,7 @@ neuron with no synapse onto an output receives.}
 \toprule
 Method & online & local & memory & time per step & deep credit\\
 \midrule
-BPTT & no (stored trajectory) & no & $O(S+nT)$ & $O(S)$ & exact\\
+BPTT & no (stored trajectory) & no & $O(S+nT)^\S$ & $O(S)^\S$ & exact\\
 RTRL & yes & no & $O(nS)$ & $O(n^2S)$ & exact\\
 UORO & yes & no & $O(S)$ & $O(S)$ & unbiased rank-one estimate, noisy\\
 OSTL & yes & no & $O(S)^\ddagger$ & $O(S)^\ddagger$ & exact without lateral recurrence\\
@@ -241,7 +241,10 @@ readout's update applied to the feedback learns the correlation of the neuron's 
 the output errors. $^\ddagger$ for networks without lateral recurrence within a layer, where
 OSTL is exact; with it, the exact version has RTRL's cost. RTRL's entries assume a dense
 recurrent Jacobian; fully connected, they are $O(n^3)$ and $O(n^4)$. Synthetic gradients add a
-synthesiser per layer, here a linear map of size $n^2$.
+synthesiser per layer, here a linear map of size $n^2$. $^\S$ BPTT stores neuron states, not
+per-synapse values; its time is $O(ST)$ per trajectory, spent after the trajectory ends. With
+per-synapse state, such as the synaptic noise of our networks, its memory becomes $O(ST)$
+unless that state is regenerated from the random seed.
 \end{table*}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
