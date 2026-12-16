@@ -173,20 +173,18 @@ its closest relative.
 Appendix~\ref{app:perturbation} describes the line of work that led to the rule.
 
 \paragraph{Contributions.}
-\begin{itemize}
-\item The flip effect: an exact, synapse-local, transport-free first hop of the mean
-Jacobian of a stochastic spiking network (Section~\ref{sec:flip}).
-\item \Method{}: feedback links learned online by bootstrapping that first hop, relayed
-layer by layer so that no neuron needs a wire from the outputs, used as e-prop's learning
-signal (Sections~\ref{sec:links}--\ref{sec:relay}).
-\item A credit pathway that composes objectives: any local error (policy, value,
-prediction) is a source, with memory that does not grow with time, depth or the number of
-sources (Section~\ref{sec:compose}).
-\item Evidence, under strictly online reinforcement learning with frozen outputs, that the
-learned credit moves frozen motor pools through frozen layers, where e-prop does not
-learn, and that it does directional work at the bottom of six-layer networks
-(Section~\ref{sec:results}).
-\end{itemize}
+The first contribution is the flip effect itself: an exact, synapse-local first hop of the
+mean Jacobian of a stochastic spiking network, which needs no weight transport
+(Section~\ref{sec:flip}). Built on it, \method{} learns feedback links online by
+bootstrapping that first hop, relays them layer by layer so that no neuron needs a wire from
+the outputs, and hands the result to e-prop as its learning signal
+(Sections~\ref{sec:links}--\ref{sec:relay}). Because the pathway carries whatever error is
+injected into it, it also composes objectives: any local error, whether of the policy, a
+value estimate or a prediction, can act as a source, and memory does not grow with time,
+depth or the number of sources (Section~\ref{sec:compose}). Finally, we show under strictly
+online reinforcement learning with frozen outputs that the learned credit moves frozen motor
+pools through frozen layers, where e-prop does not learn, and that it does directional work
+at the bottom of six-layer networks (Section~\ref{sec:results}).
 
 % ===========================================================================
 \section{The Strictly Online Setting}
