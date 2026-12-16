@@ -122,7 +122,8 @@ bottom of a six-layer network does directional work there: learning beats freezi
 bottom, and the same credit with scrambled signs does not. In a toy network where only
 the credit changes, the learned credit learns more than credit from a directly measured
 mean Jacobian, and more than online truncated backpropagation through time. Any local error becomes a source on the same
-pathway; a value-error source helps at four and six layers. Memory is constant in time,
+pathway; at four layers a value-error source speeds learning, though the task-only runs
+catch up given the same budget. Memory is constant in time,
 depth and the number of objectives.
 \end{abstract}
 
@@ -156,9 +157,9 @@ neurons.
 
 This paper shows that the total derivative \emph{can} be estimated online, from local
 quantities and without weight transport, and that the estimate carries credit through
-several layers of a recurrent spiking network. The construction rests on one observation:
+several layers of a recurrent spiking network. The construction starts from a known fact:
 in a network of stochastic neurons the causal effect of a spike on its target is a
-well-defined, local quantity. Whether a spike of $j$ changes $k$'s firing probability, and
+well-defined, local quantity \citep{Pfister2006,Titsias2015LocalExpectation}. Whether a spike of $j$ changes $k$'s firing probability, and
 by how much, depends only on the weight $w_{kj}$ and on $k$'s membrane margin to threshold
 and noise, which the synapse has access to. This \emph{flip effect} $\Delta_{kj}$
 (Section~\ref{sec:flip}) is the exact first hop of the mean Jacobian of the network. Each
@@ -173,10 +174,10 @@ its closest relative.
 Appendix~\ref{app:perturbation} describes the line of work that led to the rule.
 
 \paragraph{Contributions.}
-The first contribution is the flip effect itself: an exact, synapse-local first hop of the
-mean Jacobian of a stochastic spiking network, which needs no weight transport
-(Section~\ref{sec:flip}). Built on it, \method{} learns feedback links online by
-bootstrapping that first hop, relays them layer by layer so that no neuron needs a wire from
+Our main contribution is \method{}. Starting from the flip effect, a known local quantity
+that gives the first hop of the mean Jacobian of a stochastic spiking network without weight
+transport (Section~\ref{sec:flip}), it learns feedback links online by bootstrapping that
+first hop through the targets' own learned credit, relays them layer by layer so that no neuron needs a wire from
 the outputs, and hands the result to e-prop as its learning signal
 (Sections~\ref{sec:links}--\ref{sec:relay}). Because the pathway carries whatever error is
 injected into it, it also composes objectives: any local error, whether of the policy, a
@@ -295,7 +296,12 @@ effect of $j$ on $k$ is
 \end{equation}
 the firing probability of $k$ with $j$'s spike minus without it. It is exact, not a
 surrogate derivative: it is the finite difference that a spike causes, and it is large only
-when $k$ is near threshold, where a spike can matter. Every quantity in
+when $k$ is near threshold, where a spike can matter. The quantity is not new: the same
+with-minus-without difference for a binary stochastic unit is what local expectation
+gradients compute \citep{Titsias2015LocalExpectation}, and its derivative limit is the
+escape-noise derivative used in likelihood-based spike learning \citep{Pfister2006} and,
+in smoothed form, in surrogate gradients \citep{Neftci2019Surrogate,Gygax2025SurrogateTheory}.
+What we add is how it is used: as the first hop of a learned, bootstrapped credit. Every quantity in
 Eq.~\eqref{eq:flip} is available at the synapse $j\to k$: its weight, the presynaptic spike,
 and the postsynaptic margin and noise amplitude. No weight is copied anywhere: the
 backward value is sent over the same synapse, by the same synaptic machinery.
