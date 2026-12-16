@@ -202,35 +202,42 @@ neurons, and globally broadcast scalars) and in time (state carried forward, nev
 quantity of the future or a stored past); (iii) the network state is never reset: membrane potentials, adaptation and optimiser
 state carry over from one episode to the next; and (iv) memory per parameter is
 constant in time. Table~\ref{tab:setting} lists which credit-assignment methods satisfy
-these constraints and what credit they deliver to a neuron far from the output.
+these constraints, what they cost, and what credit they deliver to a neuron far from the
+output. Online alone is not enough: RTRL is online and exact, but each synapse's update needs
+the sensitivities of every neuron, at a cost that grows as $n^3$ in memory and $n^4$ in time.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering\small
-\caption{Credit-assignment methods under the strictly online constraints. ``Deep credit'':
-what a neuron with no synapse onto an output receives.}
+\caption{Credit-assignment methods under the strictly online constraints. Online: no stored
+trajectory, every update at every step. Local: each update uses only quantities at its synapse,
+its two neurons and broadcast scalars, with no weight transport. Cost per step for $n$ fully
+connected neurons ($n^2$ synapses) and trajectories of length $T$. ``Deep credit'': what a
+neuron with no synapse onto an output receives.}
 \label{tab:setting}
-\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lll}
+\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccll}
 \toprule
-Method & strictly online & deep credit\\
+Method & online & local & memory & time per step & deep credit\\
 \midrule
-BPTT & no (stored trajectory) & exact\\
-RTRL & no (memory $O(n^3)$) & exact\\
-UORO, OSTL & approx.\ / memory & approx.\\
-Synthetic gradients & no (transport) & learned\\
-Feedback alignment & yes (non-recurrent) & random\\
-e-prop, random & yes & random projection\\
-e-prop, adaptive & yes & correlational$^\dagger$\\
-Node perturbation & yes & scalar, variance $\propto n$\\
-\textbf{\Method{}} & yes & learned mean Jacobian\\
+BPTT & no (stored trajectory) & no & $O(nT)$ & $O(n^2)$ & exact\\
+RTRL & yes & no & $O(n^3)$ & $O(n^4)$ & exact\\
+UORO & yes & no & $O(n^2)$ & $O(n^2)$ & unbiased rank-one estimate, noisy\\
+OSTL & yes & no & $O(n^2)^\ddagger$ & $O(n^2)^\ddagger$ & exact without lateral recurrence\\
+Synthetic gradients & yes & no (transport) & $O(n^2)$ & $O(n^2)$ & learned\\
+Feedback alignment & yes (non-recurrent) & yes & $O(n^2)$ & $O(n^2)$ & random\\
+e-prop, random & yes & yes & $O(n^2)$ & $O(n^2)$ & random projection\\
+e-prop, adaptive & yes & yes & $O(n^2)$ & $O(n^2)$ & correlational$^\dagger$\\
+Node perturbation & yes & yes & $O(n^2)$ & $O(n^2)$ & scalar, variance $\propto n$\\
+\textbf{\Method{}} & yes & yes & $O(n^2)$ & $O(n^2)$ & learned mean Jacobian\\
 \bottomrule
 \end{tabular}
 
 \smallskip
 \footnotesize $^\dagger$ for neurons with no synapse onto an output: with no readout weight to mirror, the
 readout's update applied to the feedback learns the correlation of the neuron's activity with
-the output errors.
-\end{table}
+the output errors. $^\ddagger$ for networks without lateral recurrence within a layer, where
+OSTL is exact; with it, the exact version has RTRL's cost.
+\end{table*}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
 and delayed, the policy changes the data, and the only global signal is a scalar
