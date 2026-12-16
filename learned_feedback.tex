@@ -804,6 +804,18 @@ estimates that are each wrong at first improve one another, as in TD learning. A
 architecture must let the true Jacobian survive depth: no learned estimate can carry credit
 that the network itself does not transmit.
 
+\paragraph{Transmission timing.} The rule learns an average, not a replay of the forward pass:
+$C_j$ is regressed on $\mathrm{Back}_j$ over many steps, conditioned only on the carriers.
+Timing enters only through how $\mathrm{Back}_j$ and $C_j$ are lined up, so we expect the rule to
+be robust to how transmission is modelled, as long as that alignment roughly holds. We use one
+step per synapse, where each hop is one step later and the bootstrap is literally a
+TD-like recursion in time. With instantaneous feedforward synapses, the backward message would
+still cross one synapse per step to stay local in time, so the credit for a same-step path
+would arrive one step per layer late; only the delays used to line up $\mathrm{Back}_j$ and
+$C_j$ change, and the recursion becomes partly across layers within a step and partly in time.
+Variable or jittered delays add noise to the regression target, which the averaging absorbs. We
+have not tested other transmission models.
+
 \paragraph{Biological reading.} The flip effect is a retrograde quantity at a synapse that
 depends on the postsynaptic neuron's proximity to threshold; the carriers are a small
 number of diffuse signals relayed between areas; the bootstrap is the same computation as
