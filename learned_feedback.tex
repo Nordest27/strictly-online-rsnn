@@ -113,7 +113,7 @@ every synapse from its weight and its target's membrane state, and sent back ove
 same synapse it gives each neuron the first hop of its credit. Learned feedback links
 regress that first hop on a few error carriers relayed layer by layer from the outputs, so
 each neuron's estimate bootstraps the mean Jacobian of the network, as a temporal-difference
-value bootstraps the return, but through depth. We call the resulting rule
+value bootstraps the return. We call the resulting rule
 \emph{\method{}}: e-prop's eligibility traces with a learned, synthetic-gradient-like
 learning signal. Our evidence comes from controls on a fixed network, in which only the
 rule, or only what is plastic, changes. In a Snake task with frozen motor pools,
@@ -171,8 +171,9 @@ and noise, which the synapse has access to. This \emph{flip effect} $\Delta_{kj}
 neuron keeps an estimate $C_j$ of its total credit as a learned linear function of a few
 error carriers relayed from the outputs, and learns it by regressing on
 $\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$, the first hop through its targets' own estimates:
-a bootstrap in depth, as temporal-difference learning is a bootstrap in time
-(Section~\ref{sec:links}). The credit enters e-prop unchanged, in place of its fixed
+a bootstrap, as in temporal-difference learning. In a recurrent network every hop takes a
+step, so the hops a spike's effect travels are steps in time; there is no separate axis of
+depth (Section~\ref{sec:links}). The credit enters e-prop unchanged, in place of its fixed
 feedback; we call the rule \emph{\method{}}, after synthetic gradients \citep{Jaderberg2016},
 its closest relative.
 
@@ -367,8 +368,8 @@ links learn by normalised least mean squares on the first hop,
 with $\mathrm{Back}_j$ and $C_j$ compared on the same carriers $L$ (the two quantities
 arrive with different delays; the implementation aligns them, Appendix~\ref{app:impl}).
 The fixed point is $C_j=\mathbb E[\sum_k\Delta_{kj}C_k\mid L]$: each estimate is regressed on
-its targets' estimates, so credit is bootstrapped through depth exactly as a TD value is
-bootstrapped through time. The sources publish their own learning signal ($C=L$), which
+its targets' estimates, so credit is bootstrapped exactly as a TD value is: each hop is one
+step later. The sources publish their own learning signal ($C=L$), which
 anchors the recursion.
 
 \paragraph{Why every neuron needs its own credit.} The simplest feedback is one scalar shared
@@ -805,7 +806,7 @@ that the network itself does not transmit.
 \paragraph{Biological reading.} The flip effect is a retrograde quantity at a synapse that
 depends on the postsynaptic neuron's proximity to threshold; the carriers are a small
 number of diffuse signals relayed between areas; the bootstrap is the same computation as
-dopamine's TD error, applied through depth instead of time. We do not claim these mappings,
+dopamine's TD error. We do not claim these mappings,
 only that every quantity involved is of a kind synapses and neurons are known to carry.
 
 \paragraph{Limitations.} Eight-layer networks learn, above the all-frozen floor, but far less than
@@ -829,7 +830,7 @@ it, with local rules, remains open.
 
 Under strictly online constraints the credit a neuron earns through the rest of a recurrent
 spiking network is not lost: it can be learned, from the causal effect of each spike on its
-targets, bootstrapped through depth, with updates local in space and time and without wires from the
+targets, bootstrapped, with updates local in space and time and without wires from the
 outputs. \Method{} uses it as e-prop's learning signal, moves frozen outputs through frozen
 layers, and delivers directional credit to the bottom of six-layer networks.
 
