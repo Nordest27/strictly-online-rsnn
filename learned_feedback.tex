@@ -171,9 +171,10 @@ and noise, which the synapse has access to. This \emph{flip effect} $\Delta_{kj}
 neuron keeps an estimate $C_j$ of its total credit as a learned linear function of a few
 error carriers relayed from the outputs, and learns it by regressing on
 $\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$, the first hop through its targets' own estimates:
-a bootstrap, as in temporal-difference learning. In a recurrent network every hop takes a
-step, so the hops a spike's effect travels are steps in time; there is no separate axis of
-depth (Section~\ref{sec:links}). The credit enters e-prop unchanged, in place of its fixed
+a bootstrap, as in temporal-difference learning. Every synapse in our networks takes one
+step to transmit, so the hops a spike's effect travels are steps in time and there is no
+separate axis of depth; only instantaneous synapses, which let a signal cross several layers
+within a step, would make depth a second axis (Section~\ref{sec:links}). The credit enters e-prop unchanged, in place of its fixed
 feedback; we call the rule \emph{\method{}}, after synthetic gradients \citep{Jaderberg2016},
 its closest relative.
 
