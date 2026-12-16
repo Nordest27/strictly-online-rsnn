@@ -106,7 +106,7 @@ feedback or feedback that mirrors the readout, and so carries only the \emph{par
 derivative of the loss with respect to each neuron: credit earned through other neurons is
 dropped, and a neuron with no synapse onto an output receives a random or merely correlational
 signal. We show
-that the missing credit can be learned online, locally and without weight transport.
+that the missing credit can be learned online, with every update local in space and time.
 Neuronal noise makes the causal effect of a spike well defined: the \emph{flip effect},
 the change in a target's firing probability caused by a presynaptic spike, is computed by
 every synapse from its weight and its target's membrane state, and sent back over the
@@ -140,8 +140,9 @@ learning and of on-chip learning in neuromorphic hardware
 \citep{Davies2018Loihi,Painkras2013SpiNNaker}, and it excludes almost every method that
 makes deep learning work: backpropagation through time needs the stored trajectory
 \citep{Werbos1990BackpropagationTT}, real-time recurrent learning needs memory cubic in the
-network size \citep{RTRL,WilliamsZipser1995}, and every exact gradient through depth needs
-the forward weights on the backward path (weight transport).
+network size \citep{RTRL,WilliamsZipser1995}, and backpropagation through depth needs either
+copies of the forward weights on a separate backward path (weight transport) or a backward
+sweep that crosses every layer within a single step.
 
 Within these constraints the reference rule for recurrent spiking networks (RSNNs) is
 e-prop \citep{eprop2020}. Each synapse keeps an eligibility trace computed forward in time,
@@ -159,8 +160,8 @@ whatever drives it. In deep networks, and in networks whose
 outputs are populations of spiking neurons rather than a linear readout, this is most
 neurons.
 
-This paper shows that the total derivative \emph{can} be estimated online, from local
-quantities and without weight transport, and that the estimate carries credit through
+This paper shows that the total derivative \emph{can} be estimated online, from quantities
+local in space and time, and that the estimate carries credit through
 several layers of a recurrent spiking network. The construction starts from a known fact:
 in a network of stochastic neurons the causal effect of a spike on its target is a
 well-defined, local quantity \citep{Pfister2006,Titsias2015LocalExpectation}. Whether a spike of $j$ changes $k$'s firing probability, and
@@ -179,8 +180,8 @@ Appendix~\ref{app:perturbation} describes the line of work that led to the rule.
 
 \paragraph{Contributions.}
 Our main contribution is \method{}. Starting from the flip effect, a known local quantity
-that gives the first hop of the mean Jacobian of a stochastic spiking network without weight
-transport (Section~\ref{sec:flip}), it learns feedback links online by bootstrapping that
+that gives the first hop of the mean Jacobian of a stochastic spiking network at each synapse
+(Section~\ref{sec:flip}), it learns feedback links online by bootstrapping that
 first hop through the targets' own learned credit, relays them layer by layer so that no neuron needs a wire from
 the outputs, and hands the result to e-prop as its learning signal
 (Sections~\ref{sec:links}--\ref{sec:relay}). Because the pathway carries whatever error is
@@ -198,10 +199,15 @@ at the bottom of six-layer networks (Section~\ref{sec:results}).
 A learner is \emph{strictly online} if (i) it sees a single stream of experience, with no
 replay buffer, stored trajectory or parallel copies; (ii) every parameter is updated at
 every timestep, from quantities local to the parameter in space (its synapse, its two
-neurons, and globally broadcast scalars) and in time (state carried forward, never a
-quantity of the future or a stored past); (iii) the network state is never reset: membrane potentials, adaptation and optimiser
+neurons, globally broadcast scalars, and messages sent back over the same synapse) and in
+time (state carried forward, never a quantity of the future or a stored past, and no signal
+crossing more than one synapse per step); (iii) the network state is never reset: membrane potentials, adaptation and optimiser
 state carry over from one episode to the next; and (iv) memory per parameter is
-constant in time. Table~\ref{tab:setting} lists which credit-assignment methods satisfy
+constant in time. Spatial locality alone does not separate a learning rule from
+backpropagation: if a synapse may send a message back to its presynaptic neuron, as ours does,
+one backward hop of backpropagation is just as local, since each synapse can compute its own
+term $w_{kj}\psi_k\delta_k$ from its own weight. What excludes backpropagation is time: it reads
+a stored past, and its backward sweep crosses many synapses within one step. Table~\ref{tab:setting} lists which credit-assignment methods satisfy
 these constraints, what they cost, and what credit they deliver to a neuron far from the
 output. Online alone is not enough: RTRL is online and exact, but each synapse's update needs
 the sensitivities of every neuron, at a cost that grows as $n^3$ in memory and $n^4$ in time for a fully connected network,
@@ -210,29 +216,31 @@ whereas the local rules, \method{} among them, scale with the number of synapses
 \begin{table*}[t]
 \centering\small
 \caption{Credit-assignment methods under the strictly online constraints. Online: no stored
-trajectory, every update at every step. Local: each update uses only quantities at its synapse,
-its two neurons and broadcast scalars, with no weight transport. Cost per step for $n$ neurons, $S\le n^2$
+trajectory, an update at every step. Local in space: each update uses only quantities at its
+synapse, its two neurons, broadcast scalars and messages sent back over the same synapse.
+Local in time: only state carried forward, with no stored past, and no signal crossing more
+than one synapse per step. Cost per step for $n$ neurons, $S\le n^2$
 synapses, $r$ feedback links per neuron, trajectories of length $T$ and truncation window $K$; in sparse, locally
 connected networks $S\approx n\times$fan-in, far below $n^2$, and the local rules scale with
 $S$, as \citet{eprop2020} note for e-prop. ``Deep credit'': what a
 neuron with no synapse onto an output receives.}
 \label{tab:setting}
 \footnotesize\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lcccll}
+\begin{tabular}{lccccll}
 \toprule
-Method & online & local & memory & time per step & deep credit\\
+Method & online & local in space & local in time & memory & time per step & deep credit\\
 \midrule
-BPTT & no (stored trajectory) & no & $O(S+nT)^\S$ & $O(ST)^\S$ & exact\\
-Truncated BPTT & yes (window $K$) & no & $O(S+nK)$ & $O(SK)$ & exact within $K$ steps, none beyond\\
-RTRL & yes & no & $O(nS)$ & $O(n^2S)$ & exact\\
-UORO & yes & no & $O(S)$ & $O(S)$ & unbiased rank-one estimate, noisy\\
-OSTL & yes & no & $O(S)^\ddagger$ & $O(S)^\ddagger$ & exact without lateral recurrence\\
-Synthetic gradients & yes & no (transport) & $O(S+n^2)$ & $O(S+n^2)$ & learned\\
-Feedback alignment & yes (non-recurrent) & yes & $O(S)$ & $O(S)$ & random\\
-e-prop, random & yes & yes & $O(S)$ & $O(S)$ & random projection\\
-e-prop, adaptive & yes & yes & $O(S)$ & $O(S)$ & correlational$^\dagger$\\
-Node perturbation & yes & yes & $O(S)$ & $O(S)$ & scalar, variance $\propto n$\\
-\textbf{\Method{}} & yes & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
+BPTT & no (stored trajectory) & yes & no & $O(S+nT)^\S$ & $O(ST)^\S$ & exact\\
+Truncated BPTT & yes (window $K$) & yes & no & $O(S+nK)$ & $O(SK)$ & exact within $K$ steps, none beyond\\
+RTRL & yes & no & yes & $O(nS)$ & $O(n^2S)$ & exact\\
+UORO & yes & no & yes & $O(S)$ & $O(S)$ & unbiased rank-one estimate, noisy\\
+OSTL & yes & yes & no & $O(S)^\ddagger$ & $O(S)^\ddagger$ & exact without lateral recurrence\\
+Synthetic gradients & yes & no & yes & $O(S+n^2)$ & $O(S+n^2)$ & learned\\
+Feedback alignment & yes (non-recurrent) & yes & no (direct: yes) & $O(S)$ & $O(S)$ & random\\
+e-prop, random & yes & yes & yes & $O(S)$ & $O(S)$ & random projection\\
+e-prop, adaptive & yes & yes & yes & $O(S)$ & $O(S)$ & correlational$^\dagger$\\
+Node perturbation & yes & yes & yes & $O(S)$ & $O(S)$ & scalar, variance $\propto n$\\
+\textbf{\Method{}} & yes & yes & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
 \bottomrule
 \end{tabular}
 
@@ -246,7 +254,11 @@ synthesiser per layer, here a linear map of size $n^2$. $^\S$ BPTT stores neuron
 per-synapse values. To deliver an update at every step it must run back through the whole
 past each time, $O(ST)$ per step; updating once per trajectory averages this to $O(S)$ per
 step, but only by waiting for the trajectory to end. With per-synapse state, such as the synaptic noise of our networks, its memory becomes $O(ST)$
-unless that state is regenerated from the random seed.
+unless that state is regenerated from the random seed. Not local in space: RTRL and UORO need every
+neuron's sensitivity to every weight (UORO through global random projections); a
+synthesiser reads a whole layer. Not local in time: BPTT and truncated BPTT read a stored
+past; OSTL, and feedback alignment through layers, backpropagate across every layer within a
+step (direct feedback alignment wires each layer to the outputs instead).
 \end{table*}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
@@ -741,7 +753,7 @@ weight, not the effect through the rest of the network.
 predictor of $dE/dh$ for a layer and train it by bootstrapping from the next layer's
 predicted gradient, backpropagated through that layer's weights. \Method{} shares the
 bootstrap, but replaces the backpropagation step by the flip effect over the real synapses
-(no weight transport), predicts from relayed error carriers rather than from the layer's
+(one hop per step, computed at each synapse), predicts from relayed error carriers rather than from the layer's
 activity, and runs online in a spiking recurrent network.
 
 \paragraph{Perturbation and learned credit.} Node perturbation
@@ -794,7 +806,7 @@ it, with local rules, remains open.
 
 Under strictly online constraints the credit a neuron earns through the rest of a recurrent
 spiking network is not lost: it can be learned, from the causal effect of each spike on its
-targets, bootstrapped through depth, without weight transport and without wires from the
+targets, bootstrapped through depth, with updates local in space and time and without wires from the
 outputs. \Method{} uses it as e-prop's learning signal, moves frozen outputs through frozen
 layers, and delivers directional credit to the bottom of six-layer networks.
 
