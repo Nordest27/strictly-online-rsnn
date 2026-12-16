@@ -510,7 +510,13 @@ policy field split at random into four motor pools, and a value field (Appendix~
 20{,}000 games (and at least $8\cdot10^6$ simulation steps), batch 1, an update every step;
 ``final'' is the mean of the last 100 games. In all experiments the motor pools are
 frozen (pools-frozen); in most the top hidden layer is frozen too (top-frozen), so that
-credit must cross a layer of fixed weights before it is useful. All runs use relays and
+credit must cross a layer of fixed weights before it is useful. Frozen means a learning rate
+of zero, and we checked that it holds: for one run of every freezing pattern we use (both
+rules, four to eight layers), every synapse into a frozen layer or a motor pool is bitwise
+unchanged after training, the connectivity is unchanged, and the plastic layers did move
+(\texttt{rl/tools/freeze\_check.py}). One thing in the pools still adapts: a homeostatic bias
+current per pool, four numbers in all, that keeps each action's share of the decisions near
+one quarter; it is the same for both rules and carries no credit. All runs use relays and
 the same hyperparameters; we report every seed.
 
 \paragraph{Episodes.} Learning in our experiments is episode based, which is why we report

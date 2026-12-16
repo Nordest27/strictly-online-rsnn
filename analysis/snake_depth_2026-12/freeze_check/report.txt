@@ -1,0 +1,423 @@
+PASS d4f0_eprop_s0
+  claimed frozen: ['policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_']
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4ref_k1
+  claimed frozen: ['policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_']
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4all_frozen
+  claimed frozen: ['L1_', 'L2_', 'L3_', 'L4_', 'policy_field']; plastic hidden: none
+  ok   frozen Conn_Pop1_Pop1 (L1_E -> L1_E), 23666 synapses unchanged
+  ok   frozen Conn_Pop1_Pop2 (L1_E -> L1_I), 13754 synapses unchanged
+  ok   frozen Conn_Pop2_Pop1 (L1_I -> L1_E), 28390 synapses unchanged
+  ok   frozen Conn_Pop2_Pop2 (L1_I -> L1_I), 15263 synapses unchanged
+  ok   frozen Conn_Pop3_Pop3 (L2_E -> L2_E), 23356 synapses unchanged
+  ok   frozen Conn_Pop3_Pop4 (L2_E -> L2_I), 13620 synapses unchanged
+  ok   frozen Conn_Pop4_Pop3 (L2_I -> L2_E), 28388 synapses unchanged
+  ok   frozen Conn_Pop4_Pop4 (L2_I -> L2_I), 15334 synapses unchanged
+  ok   frozen Conn_Pop5_Pop5 (L3_E -> L3_E), 23288 synapses unchanged
+  ok   frozen Conn_Pop5_Pop6 (L3_E -> L3_I), 13729 synapses unchanged
+  ok   frozen Conn_Pop6_Pop5 (L3_I -> L3_E), 28403 synapses unchanged
+  ok   frozen Conn_Pop6_Pop6 (L3_I -> L3_I), 15575 synapses unchanged
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop0_Pop1 (? -> L1_E), 17874 synapses unchanged
+  ok   frozen Conn_Pop0_Pop2 (? -> L1_I), 10113 synapses unchanged
+  ok   frozen Conn_Pop1_Pop3 (L1_E -> L2_E), 6392 synapses unchanged
+  ok   frozen Conn_Pop1_Pop4 (L1_E -> L2_I), 3677 synapses unchanged
+  ok   frozen Conn_Pop2_Pop3 (L1_I -> L2_E), 3648 synapses unchanged
+  ok   frozen Conn_Pop2_Pop4 (L1_I -> L2_I), 2219 synapses unchanged
+  ok   frozen Conn_Pop3_Pop5 (L2_E -> L3_E), 6506 synapses unchanged
+  ok   frozen Conn_Pop3_Pop6 (L2_E -> L3_I), 3537 synapses unchanged
+  ok   frozen Conn_Pop4_Pop5 (L2_I -> L3_E), 3604 synapses unchanged
+  ok   frozen Conn_Pop4_Pop6 (L2_I -> L3_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6407 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3665 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3677 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4f3_eprop_s0
+  claimed frozen: ['L2_', 'L3_', 'L4_', 'policy_field']; plastic hidden: ['L1_']
+  ok   frozen Conn_Pop3_Pop3 (L2_E -> L2_E), 23356 synapses unchanged
+  ok   frozen Conn_Pop3_Pop4 (L2_E -> L2_I), 13620 synapses unchanged
+  ok   frozen Conn_Pop4_Pop3 (L2_I -> L2_E), 28388 synapses unchanged
+  ok   frozen Conn_Pop4_Pop4 (L2_I -> L2_I), 15334 synapses unchanged
+  ok   frozen Conn_Pop5_Pop5 (L3_E -> L3_E), 23288 synapses unchanged
+  ok   frozen Conn_Pop5_Pop6 (L3_E -> L3_I), 13729 synapses unchanged
+  ok   frozen Conn_Pop6_Pop5 (L3_I -> L3_E), 28403 synapses unchanged
+  ok   frozen Conn_Pop6_Pop6 (L3_I -> L3_I), 15575 synapses unchanged
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop1_Pop3 (L1_E -> L2_E), 6392 synapses unchanged
+  ok   frozen Conn_Pop1_Pop4 (L1_E -> L2_I), 3677 synapses unchanged
+  ok   frozen Conn_Pop2_Pop3 (L1_I -> L2_E), 3648 synapses unchanged
+  ok   frozen Conn_Pop2_Pop4 (L1_I -> L2_I), 2219 synapses unchanged
+  ok   frozen Conn_Pop3_Pop5 (L2_E -> L3_E), 6506 synapses unchanged
+  ok   frozen Conn_Pop3_Pop6 (L2_E -> L3_I), 3537 synapses unchanged
+  ok   frozen Conn_Pop4_Pop5 (L2_I -> L3_E), 3604 synapses unchanged
+  ok   frozen Conn_Pop4_Pop6 (L2_I -> L3_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6407 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3665 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3677 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4bot_k1
+  claimed frozen: ['L2_', 'L3_', 'L4_', 'policy_field']; plastic hidden: ['L1_']
+  ok   frozen Conn_Pop3_Pop3 (L2_E -> L2_E), 23356 synapses unchanged
+  ok   frozen Conn_Pop3_Pop4 (L2_E -> L2_I), 13620 synapses unchanged
+  ok   frozen Conn_Pop4_Pop3 (L2_I -> L2_E), 28388 synapses unchanged
+  ok   frozen Conn_Pop4_Pop4 (L2_I -> L2_I), 15334 synapses unchanged
+  ok   frozen Conn_Pop5_Pop5 (L3_E -> L3_E), 23288 synapses unchanged
+  ok   frozen Conn_Pop5_Pop6 (L3_E -> L3_I), 13729 synapses unchanged
+  ok   frozen Conn_Pop6_Pop5 (L3_I -> L3_E), 28403 synapses unchanged
+  ok   frozen Conn_Pop6_Pop6 (L3_I -> L3_I), 15575 synapses unchanged
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop1_Pop3 (L1_E -> L2_E), 6392 synapses unchanged
+  ok   frozen Conn_Pop1_Pop4 (L1_E -> L2_I), 3677 synapses unchanged
+  ok   frozen Conn_Pop2_Pop3 (L1_I -> L2_E), 3648 synapses unchanged
+  ok   frozen Conn_Pop2_Pop4 (L1_I -> L2_I), 2219 synapses unchanged
+  ok   frozen Conn_Pop3_Pop5 (L2_E -> L3_E), 6506 synapses unchanged
+  ok   frozen Conn_Pop3_Pop6 (L2_E -> L3_I), 3537 synapses unchanged
+  ok   frozen Conn_Pop4_Pop5 (L2_I -> L3_E), 3604 synapses unchanged
+  ok   frozen Conn_Pop4_Pop6 (L2_I -> L3_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6407 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3665 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3677 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4f2_eprop_s0
+  claimed frozen: ['L3_', 'L4_', 'policy_field']; plastic hidden: ['L1_', 'L2_']
+  ok   frozen Conn_Pop5_Pop5 (L3_E -> L3_E), 23288 synapses unchanged
+  ok   frozen Conn_Pop5_Pop6 (L3_E -> L3_I), 13729 synapses unchanged
+  ok   frozen Conn_Pop6_Pop5 (L3_I -> L3_E), 28403 synapses unchanged
+  ok   frozen Conn_Pop6_Pop6 (L3_I -> L3_I), 15575 synapses unchanged
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop3_Pop5 (L2_E -> L3_E), 6506 synapses unchanged
+  ok   frozen Conn_Pop3_Pop6 (L2_E -> L3_I), 3537 synapses unchanged
+  ok   frozen Conn_Pop4_Pop5 (L2_I -> L3_E), 3604 synapses unchanged
+  ok   frozen Conn_Pop4_Pop6 (L2_I -> L3_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6407 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3665 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3677 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4f2_s0
+  claimed frozen: ['L3_', 'L4_', 'policy_field']; plastic hidden: ['L1_', 'L2_']
+  ok   frozen Conn_Pop5_Pop5 (L3_E -> L3_E), 23288 synapses unchanged
+  ok   frozen Conn_Pop5_Pop6 (L3_E -> L3_I), 13729 synapses unchanged
+  ok   frozen Conn_Pop6_Pop5 (L3_I -> L3_E), 28403 synapses unchanged
+  ok   frozen Conn_Pop6_Pop6 (L3_I -> L3_I), 15575 synapses unchanged
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop3_Pop5 (L2_E -> L3_E), 6506 synapses unchanged
+  ok   frozen Conn_Pop3_Pop6 (L2_E -> L3_I), 3537 synapses unchanged
+  ok   frozen Conn_Pop4_Pop5 (L2_I -> L3_E), 3604 synapses unchanged
+  ok   frozen Conn_Pop4_Pop6 (L2_I -> L3_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6407 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3665 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3677 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4top_eprop_s1
+  claimed frozen: ['L4_', 'policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_']
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23382 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13671 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28421 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15480 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6485 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3633 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3639 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6411 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3646 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d4top_k1_r0
+  claimed frozen: ['L4_', 'policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_']
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6407 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3665 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3677 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> policy_field), 6416 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> policy_field), 3686 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d6a_full
+  claimed frozen: ['policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_', 'L5_', 'L6_']
+  ok   frozen Conn_Pop11_Pop13 (L6_E -> policy_field), 6395 synapses unchanged
+  ok   frozen Conn_Pop12_Pop13 (L6_I -> policy_field), 3617 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d6a_top1_frzbot
+  claimed frozen: ['L1_', 'L2_', 'L6_', 'policy_field']; plastic hidden: ['L3_', 'L4_', 'L5_']
+  ok   frozen Conn_Pop1_Pop1 (L1_E -> L1_E), 23666 synapses unchanged
+  ok   frozen Conn_Pop1_Pop2 (L1_E -> L1_I), 13754 synapses unchanged
+  ok   frozen Conn_Pop2_Pop1 (L1_I -> L1_E), 28390 synapses unchanged
+  ok   frozen Conn_Pop2_Pop2 (L1_I -> L1_I), 15263 synapses unchanged
+  ok   frozen Conn_Pop3_Pop3 (L2_E -> L2_E), 23356 synapses unchanged
+  ok   frozen Conn_Pop3_Pop4 (L2_E -> L2_I), 13620 synapses unchanged
+  ok   frozen Conn_Pop4_Pop3 (L2_I -> L2_E), 28388 synapses unchanged
+  ok   frozen Conn_Pop4_Pop4 (L2_I -> L2_I), 15334 synapses unchanged
+  ok   frozen Conn_Pop11_Pop11 (L6_E -> L6_E), 23633 synapses unchanged
+  ok   frozen Conn_Pop11_Pop12 (L6_E -> L6_I), 13798 synapses unchanged
+  ok   frozen Conn_Pop12_Pop11 (L6_I -> L6_E), 28352 synapses unchanged
+  ok   frozen Conn_Pop12_Pop12 (L6_I -> L6_I), 15246 synapses unchanged
+  ok   frozen Conn_Pop0_Pop1 (? -> L1_E), 18104 synapses unchanged
+  ok   frozen Conn_Pop0_Pop2 (? -> L1_I), 9988 synapses unchanged
+  ok   frozen Conn_Pop1_Pop3 (L1_E -> L2_E), 6407 synapses unchanged
+  ok   frozen Conn_Pop1_Pop4 (L1_E -> L2_I), 3665 synapses unchanged
+  ok   frozen Conn_Pop2_Pop3 (L1_I -> L2_E), 3677 synapses unchanged
+  ok   frozen Conn_Pop2_Pop4 (L1_I -> L2_I), 2193 synapses unchanged
+  ok   frozen Conn_Pop9_Pop11 (L5_E -> L6_E), 6478 synapses unchanged
+  ok   frozen Conn_Pop9_Pop12 (L5_E -> L6_I), 3558 synapses unchanged
+  ok   frozen Conn_Pop10_Pop11 (L5_I -> L6_E), 3606 synapses unchanged
+  ok   frozen Conn_Pop10_Pop12 (L5_I -> L6_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop11_Pop13 (L6_E -> policy_field), 6395 synapses unchanged
+  ok   frozen Conn_Pop12_Pop13 (L6_I -> policy_field), 3617 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d6a_low3
+  claimed frozen: ['L4_', 'L5_', 'L6_', 'policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_']
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop9_Pop9 (L5_E -> L5_E), 23543 synapses unchanged
+  ok   frozen Conn_Pop9_Pop10 (L5_E -> L5_I), 13778 synapses unchanged
+  ok   frozen Conn_Pop10_Pop9 (L5_I -> L5_E), 28551 synapses unchanged
+  ok   frozen Conn_Pop10_Pop10 (L5_I -> L5_I), 15344 synapses unchanged
+  ok   frozen Conn_Pop11_Pop11 (L6_E -> L6_E), 23633 synapses unchanged
+  ok   frozen Conn_Pop11_Pop12 (L6_E -> L6_I), 13798 synapses unchanged
+  ok   frozen Conn_Pop12_Pop11 (L6_I -> L6_E), 28352 synapses unchanged
+  ok   frozen Conn_Pop12_Pop12 (L6_I -> L6_I), 15246 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6430 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3628 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3598 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2211 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> L5_E), 6527 synapses unchanged
+  ok   frozen Conn_Pop7_Pop10 (L4_E -> L5_I), 3565 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> L5_E), 3613 synapses unchanged
+  ok   frozen Conn_Pop8_Pop10 (L4_I -> L5_I), 2151 synapses unchanged
+  ok   frozen Conn_Pop9_Pop11 (L5_E -> L6_E), 6478 synapses unchanged
+  ok   frozen Conn_Pop9_Pop12 (L5_E -> L6_I), 3558 synapses unchanged
+  ok   frozen Conn_Pop10_Pop11 (L5_I -> L6_E), 3606 synapses unchanged
+  ok   frozen Conn_Pop10_Pop12 (L5_I -> L6_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop11_Pop13 (L6_E -> policy_field), 6395 synapses unchanged
+  ok   frozen Conn_Pop12_Pop13 (L6_I -> policy_field), 3617 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d6a_top1
+  claimed frozen: ['L6_', 'policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_', 'L5_']
+  ok   frozen Conn_Pop11_Pop11 (L6_E -> L6_E), 23633 synapses unchanged
+  ok   frozen Conn_Pop11_Pop12 (L6_E -> L6_I), 13798 synapses unchanged
+  ok   frozen Conn_Pop12_Pop11 (L6_I -> L6_E), 28352 synapses unchanged
+  ok   frozen Conn_Pop12_Pop12 (L6_I -> L6_I), 15246 synapses unchanged
+  ok   frozen Conn_Pop9_Pop11 (L5_E -> L6_E), 6478 synapses unchanged
+  ok   frozen Conn_Pop9_Pop12 (L5_E -> L6_I), 3558 synapses unchanged
+  ok   frozen Conn_Pop10_Pop11 (L5_I -> L6_E), 3606 synapses unchanged
+  ok   frozen Conn_Pop10_Pop12 (L5_I -> L6_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop11_Pop13 (L6_E -> policy_field), 6395 synapses unchanged
+  ok   frozen Conn_Pop12_Pop13 (L6_I -> policy_field), 3617 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d8a_full
+  claimed frozen: ['policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_', 'L5_', 'L6_', 'L7_', 'L8_']
+  ok   frozen Conn_Pop15_Pop17 (L8_E -> policy_field), 6538 synapses unchanged
+  ok   frozen Conn_Pop16_Pop17 (L8_I -> policy_field), 3607 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d8a_frozen
+  claimed frozen: ['L1_', 'L2_', 'L3_', 'L4_', 'L5_', 'L6_', 'L7_', 'L8_', 'policy_field']; plastic hidden: none
+  ok   frozen Conn_Pop1_Pop1 (L1_E -> L1_E), 23666 synapses unchanged
+  ok   frozen Conn_Pop1_Pop2 (L1_E -> L1_I), 13754 synapses unchanged
+  ok   frozen Conn_Pop2_Pop1 (L1_I -> L1_E), 28390 synapses unchanged
+  ok   frozen Conn_Pop2_Pop2 (L1_I -> L1_I), 15263 synapses unchanged
+  ok   frozen Conn_Pop3_Pop3 (L2_E -> L2_E), 23356 synapses unchanged
+  ok   frozen Conn_Pop3_Pop4 (L2_E -> L2_I), 13620 synapses unchanged
+  ok   frozen Conn_Pop4_Pop3 (L2_I -> L2_E), 28388 synapses unchanged
+  ok   frozen Conn_Pop4_Pop4 (L2_I -> L2_I), 15334 synapses unchanged
+  ok   frozen Conn_Pop5_Pop5 (L3_E -> L3_E), 23288 synapses unchanged
+  ok   frozen Conn_Pop5_Pop6 (L3_E -> L3_I), 13729 synapses unchanged
+  ok   frozen Conn_Pop6_Pop5 (L3_I -> L3_E), 28403 synapses unchanged
+  ok   frozen Conn_Pop6_Pop6 (L3_I -> L3_I), 15575 synapses unchanged
+  ok   frozen Conn_Pop7_Pop7 (L4_E -> L4_E), 23427 synapses unchanged
+  ok   frozen Conn_Pop7_Pop8 (L4_E -> L4_I), 13842 synapses unchanged
+  ok   frozen Conn_Pop8_Pop7 (L4_I -> L4_E), 28398 synapses unchanged
+  ok   frozen Conn_Pop8_Pop8 (L4_I -> L4_I), 15430 synapses unchanged
+  ok   frozen Conn_Pop9_Pop9 (L5_E -> L5_E), 23543 synapses unchanged
+  ok   frozen Conn_Pop9_Pop10 (L5_E -> L5_I), 13778 synapses unchanged
+  ok   frozen Conn_Pop10_Pop9 (L5_I -> L5_E), 28551 synapses unchanged
+  ok   frozen Conn_Pop10_Pop10 (L5_I -> L5_I), 15344 synapses unchanged
+  ok   frozen Conn_Pop11_Pop11 (L6_E -> L6_E), 23633 synapses unchanged
+  ok   frozen Conn_Pop11_Pop12 (L6_E -> L6_I), 13798 synapses unchanged
+  ok   frozen Conn_Pop12_Pop11 (L6_I -> L6_E), 28352 synapses unchanged
+  ok   frozen Conn_Pop12_Pop12 (L6_I -> L6_I), 15246 synapses unchanged
+  ok   frozen Conn_Pop13_Pop13 (L7_E -> L7_E), 23751 synapses unchanged
+  ok   frozen Conn_Pop13_Pop14 (L7_E -> L7_I), 13774 synapses unchanged
+  ok   frozen Conn_Pop14_Pop13 (L7_I -> L7_E), 28526 synapses unchanged
+  ok   frozen Conn_Pop14_Pop14 (L7_I -> L7_I), 15307 synapses unchanged
+  ok   frozen Conn_Pop15_Pop15 (L8_E -> L8_E), 23473 synapses unchanged
+  ok   frozen Conn_Pop15_Pop16 (L8_E -> L8_I), 13665 synapses unchanged
+  ok   frozen Conn_Pop16_Pop15 (L8_I -> L8_E), 28424 synapses unchanged
+  ok   frozen Conn_Pop16_Pop16 (L8_I -> L8_I), 15397 synapses unchanged
+  ok   frozen Conn_Pop0_Pop1 (? -> L1_E), 17781 synapses unchanged
+  ok   frozen Conn_Pop0_Pop2 (? -> L1_I), 10133 synapses unchanged
+  ok   frozen Conn_Pop1_Pop3 (L1_E -> L2_E), 6430 synapses unchanged
+  ok   frozen Conn_Pop1_Pop4 (L1_E -> L2_I), 3628 synapses unchanged
+  ok   frozen Conn_Pop2_Pop3 (L1_I -> L2_E), 3598 synapses unchanged
+  ok   frozen Conn_Pop2_Pop4 (L1_I -> L2_I), 2211 synapses unchanged
+  ok   frozen Conn_Pop3_Pop5 (L2_E -> L3_E), 6527 synapses unchanged
+  ok   frozen Conn_Pop3_Pop6 (L2_E -> L3_I), 3565 synapses unchanged
+  ok   frozen Conn_Pop4_Pop5 (L2_I -> L3_E), 3613 synapses unchanged
+  ok   frozen Conn_Pop4_Pop6 (L2_I -> L3_I), 2151 synapses unchanged
+  ok   frozen Conn_Pop5_Pop7 (L3_E -> L4_E), 6478 synapses unchanged
+  ok   frozen Conn_Pop5_Pop8 (L3_E -> L4_I), 3558 synapses unchanged
+  ok   frozen Conn_Pop6_Pop7 (L3_I -> L4_E), 3606 synapses unchanged
+  ok   frozen Conn_Pop6_Pop8 (L3_I -> L4_I), 2198 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> L5_E), 6448 synapses unchanged
+  ok   frozen Conn_Pop7_Pop10 (L4_E -> L5_I), 3703 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> L5_E), 3598 synapses unchanged
+  ok   frozen Conn_Pop8_Pop10 (L4_I -> L5_I), 2175 synapses unchanged
+  ok   frozen Conn_Pop9_Pop11 (L5_E -> L6_E), 6448 synapses unchanged
+  ok   frozen Conn_Pop9_Pop12 (L5_E -> L6_I), 3668 synapses unchanged
+  ok   frozen Conn_Pop10_Pop11 (L5_I -> L6_E), 3665 synapses unchanged
+  ok   frozen Conn_Pop10_Pop12 (L5_I -> L6_I), 2186 synapses unchanged
+  ok   frozen Conn_Pop11_Pop13 (L6_E -> L7_E), 6524 synapses unchanged
+  ok   frozen Conn_Pop11_Pop14 (L6_E -> L7_I), 3653 synapses unchanged
+  ok   frozen Conn_Pop12_Pop13 (L6_I -> L7_E), 3652 synapses unchanged
+  ok   frozen Conn_Pop12_Pop14 (L6_I -> L7_I), 2235 synapses unchanged
+  ok   frozen Conn_Pop13_Pop15 (L7_E -> L8_E), 6522 synapses unchanged
+  ok   frozen Conn_Pop13_Pop16 (L7_E -> L8_I), 3686 synapses unchanged
+  ok   frozen Conn_Pop14_Pop15 (L7_I -> L8_E), 3566 synapses unchanged
+  ok   frozen Conn_Pop14_Pop16 (L7_I -> L8_I), 2249 synapses unchanged
+  ok   frozen Conn_Pop15_Pop17 (L8_E -> policy_field), 6538 synapses unchanged
+  ok   frozen Conn_Pop16_Pop17 (L8_I -> policy_field), 3607 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d8a_top1_frzbot
+  claimed frozen: ['L1_', 'L2_', 'L8_', 'policy_field']; plastic hidden: ['L3_', 'L4_', 'L5_', 'L6_', 'L7_']
+  ok   frozen Conn_Pop1_Pop1 (L1_E -> L1_E), 23666 synapses unchanged
+  ok   frozen Conn_Pop1_Pop2 (L1_E -> L1_I), 13754 synapses unchanged
+  ok   frozen Conn_Pop2_Pop1 (L1_I -> L1_E), 28390 synapses unchanged
+  ok   frozen Conn_Pop2_Pop2 (L1_I -> L1_I), 15263 synapses unchanged
+  ok   frozen Conn_Pop3_Pop3 (L2_E -> L2_E), 23356 synapses unchanged
+  ok   frozen Conn_Pop3_Pop4 (L2_E -> L2_I), 13620 synapses unchanged
+  ok   frozen Conn_Pop4_Pop3 (L2_I -> L2_E), 28388 synapses unchanged
+  ok   frozen Conn_Pop4_Pop4 (L2_I -> L2_I), 15334 synapses unchanged
+  ok   frozen Conn_Pop15_Pop15 (L8_E -> L8_E), 23473 synapses unchanged
+  ok   frozen Conn_Pop15_Pop16 (L8_E -> L8_I), 13665 synapses unchanged
+  ok   frozen Conn_Pop16_Pop15 (L8_I -> L8_E), 28424 synapses unchanged
+  ok   frozen Conn_Pop16_Pop16 (L8_I -> L8_I), 15397 synapses unchanged
+  ok   frozen Conn_Pop0_Pop1 (? -> L1_E), 17781 synapses unchanged
+  ok   frozen Conn_Pop0_Pop2 (? -> L1_I), 10133 synapses unchanged
+  ok   frozen Conn_Pop1_Pop3 (L1_E -> L2_E), 6430 synapses unchanged
+  ok   frozen Conn_Pop1_Pop4 (L1_E -> L2_I), 3628 synapses unchanged
+  ok   frozen Conn_Pop2_Pop3 (L1_I -> L2_E), 3598 synapses unchanged
+  ok   frozen Conn_Pop2_Pop4 (L1_I -> L2_I), 2211 synapses unchanged
+  ok   frozen Conn_Pop13_Pop15 (L7_E -> L8_E), 6522 synapses unchanged
+  ok   frozen Conn_Pop13_Pop16 (L7_E -> L8_I), 3686 synapses unchanged
+  ok   frozen Conn_Pop14_Pop15 (L7_I -> L8_E), 3566 synapses unchanged
+  ok   frozen Conn_Pop14_Pop16 (L7_I -> L8_I), 2249 synapses unchanged
+  ok   frozen Conn_Pop15_Pop17 (L8_E -> policy_field), 6538 synapses unchanged
+  ok   frozen Conn_Pop16_Pop17 (L8_I -> policy_field), 3607 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d8a_low4
+  claimed frozen: ['L5_', 'L6_', 'L7_', 'L8_', 'policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_']
+  ok   frozen Conn_Pop9_Pop9 (L5_E -> L5_E), 23543 synapses unchanged
+  ok   frozen Conn_Pop9_Pop10 (L5_E -> L5_I), 13778 synapses unchanged
+  ok   frozen Conn_Pop10_Pop9 (L5_I -> L5_E), 28551 synapses unchanged
+  ok   frozen Conn_Pop10_Pop10 (L5_I -> L5_I), 15344 synapses unchanged
+  ok   frozen Conn_Pop11_Pop11 (L6_E -> L6_E), 23633 synapses unchanged
+  ok   frozen Conn_Pop11_Pop12 (L6_E -> L6_I), 13798 synapses unchanged
+  ok   frozen Conn_Pop12_Pop11 (L6_I -> L6_E), 28352 synapses unchanged
+  ok   frozen Conn_Pop12_Pop12 (L6_I -> L6_I), 15246 synapses unchanged
+  ok   frozen Conn_Pop13_Pop13 (L7_E -> L7_E), 23751 synapses unchanged
+  ok   frozen Conn_Pop13_Pop14 (L7_E -> L7_I), 13774 synapses unchanged
+  ok   frozen Conn_Pop14_Pop13 (L7_I -> L7_E), 28526 synapses unchanged
+  ok   frozen Conn_Pop14_Pop14 (L7_I -> L7_I), 15307 synapses unchanged
+  ok   frozen Conn_Pop15_Pop15 (L8_E -> L8_E), 23473 synapses unchanged
+  ok   frozen Conn_Pop15_Pop16 (L8_E -> L8_I), 13665 synapses unchanged
+  ok   frozen Conn_Pop16_Pop15 (L8_I -> L8_E), 28424 synapses unchanged
+  ok   frozen Conn_Pop16_Pop16 (L8_I -> L8_I), 15397 synapses unchanged
+  ok   frozen Conn_Pop7_Pop9 (L4_E -> L5_E), 6448 synapses unchanged
+  ok   frozen Conn_Pop7_Pop10 (L4_E -> L5_I), 3703 synapses unchanged
+  ok   frozen Conn_Pop8_Pop9 (L4_I -> L5_E), 3598 synapses unchanged
+  ok   frozen Conn_Pop8_Pop10 (L4_I -> L5_I), 2175 synapses unchanged
+  ok   frozen Conn_Pop9_Pop11 (L5_E -> L6_E), 6448 synapses unchanged
+  ok   frozen Conn_Pop9_Pop12 (L5_E -> L6_I), 3668 synapses unchanged
+  ok   frozen Conn_Pop10_Pop11 (L5_I -> L6_E), 3665 synapses unchanged
+  ok   frozen Conn_Pop10_Pop12 (L5_I -> L6_I), 2186 synapses unchanged
+  ok   frozen Conn_Pop11_Pop13 (L6_E -> L7_E), 6524 synapses unchanged
+  ok   frozen Conn_Pop11_Pop14 (L6_E -> L7_I), 3653 synapses unchanged
+  ok   frozen Conn_Pop12_Pop13 (L6_I -> L7_E), 3652 synapses unchanged
+  ok   frozen Conn_Pop12_Pop14 (L6_I -> L7_I), 2235 synapses unchanged
+  ok   frozen Conn_Pop13_Pop15 (L7_E -> L8_E), 6522 synapses unchanged
+  ok   frozen Conn_Pop13_Pop16 (L7_E -> L8_I), 3686 synapses unchanged
+  ok   frozen Conn_Pop14_Pop15 (L7_I -> L8_E), 3566 synapses unchanged
+  ok   frozen Conn_Pop14_Pop16 (L7_I -> L8_I), 2249 synapses unchanged
+  ok   frozen Conn_Pop15_Pop17 (L8_E -> policy_field), 6538 synapses unchanged
+  ok   frozen Conn_Pop16_Pop17 (L8_I -> policy_field), 3607 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d8a_low5
+  claimed frozen: ['L6_', 'L7_', 'L8_', 'policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_', 'L5_']
+  ok   frozen Conn_Pop11_Pop11 (L6_E -> L6_E), 23633 synapses unchanged
+  ok   frozen Conn_Pop11_Pop12 (L6_E -> L6_I), 13798 synapses unchanged
+  ok   frozen Conn_Pop12_Pop11 (L6_I -> L6_E), 28352 synapses unchanged
+  ok   frozen Conn_Pop12_Pop12 (L6_I -> L6_I), 15246 synapses unchanged
+  ok   frozen Conn_Pop13_Pop13 (L7_E -> L7_E), 23751 synapses unchanged
+  ok   frozen Conn_Pop13_Pop14 (L7_E -> L7_I), 13774 synapses unchanged
+  ok   frozen Conn_Pop14_Pop13 (L7_I -> L7_E), 28526 synapses unchanged
+  ok   frozen Conn_Pop14_Pop14 (L7_I -> L7_I), 15307 synapses unchanged
+  ok   frozen Conn_Pop15_Pop15 (L8_E -> L8_E), 23473 synapses unchanged
+  ok   frozen Conn_Pop15_Pop16 (L8_E -> L8_I), 13665 synapses unchanged
+  ok   frozen Conn_Pop16_Pop15 (L8_I -> L8_E), 28424 synapses unchanged
+  ok   frozen Conn_Pop16_Pop16 (L8_I -> L8_I), 15397 synapses unchanged
+  ok   frozen Conn_Pop9_Pop11 (L5_E -> L6_E), 6448 synapses unchanged
+  ok   frozen Conn_Pop9_Pop12 (L5_E -> L6_I), 3668 synapses unchanged
+  ok   frozen Conn_Pop10_Pop11 (L5_I -> L6_E), 3665 synapses unchanged
+  ok   frozen Conn_Pop10_Pop12 (L5_I -> L6_I), 2186 synapses unchanged
+  ok   frozen Conn_Pop11_Pop13 (L6_E -> L7_E), 6524 synapses unchanged
+  ok   frozen Conn_Pop11_Pop14 (L6_E -> L7_I), 3653 synapses unchanged
+  ok   frozen Conn_Pop12_Pop13 (L6_I -> L7_E), 3652 synapses unchanged
+  ok   frozen Conn_Pop12_Pop14 (L6_I -> L7_I), 2235 synapses unchanged
+  ok   frozen Conn_Pop13_Pop15 (L7_E -> L8_E), 6522 synapses unchanged
+  ok   frozen Conn_Pop13_Pop16 (L7_E -> L8_I), 3686 synapses unchanged
+  ok   frozen Conn_Pop14_Pop15 (L7_I -> L8_E), 3566 synapses unchanged
+  ok   frozen Conn_Pop14_Pop16 (L7_I -> L8_I), 2249 synapses unchanged
+  ok   frozen Conn_Pop15_Pop17 (L8_E -> policy_field), 6538 synapses unchanged
+  ok   frozen Conn_Pop16_Pop17 (L8_I -> policy_field), 3607 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
+PASS d8a_top1_eps
+  claimed frozen: ['L8_', 'policy_field']; plastic hidden: ['L1_', 'L2_', 'L3_', 'L4_', 'L5_', 'L6_', 'L7_']
+  ok   frozen Conn_Pop15_Pop15 (L8_E -> L8_E), 23473 synapses unchanged
+  ok   frozen Conn_Pop15_Pop16 (L8_E -> L8_I), 13665 synapses unchanged
+  ok   frozen Conn_Pop16_Pop15 (L8_I -> L8_E), 28424 synapses unchanged
+  ok   frozen Conn_Pop16_Pop16 (L8_I -> L8_I), 15397 synapses unchanged
+  ok   frozen Conn_Pop13_Pop15 (L7_E -> L8_E), 6522 synapses unchanged
+  ok   frozen Conn_Pop13_Pop16 (L7_E -> L8_I), 3686 synapses unchanged
+  ok   frozen Conn_Pop14_Pop15 (L7_I -> L8_E), 3566 synapses unchanged
+  ok   frozen Conn_Pop14_Pop16 (L7_I -> L8_I), 2249 synapses unchanged
+  ok   frozen Conn_Pop15_Pop17 (L8_E -> policy_field), 6538 synapses unchanged
+  ok   frozen Conn_Pop16_Pop17 (L8_I -> policy_field), 3607 synapses unchanged
+  note pool_homeo 0.0001: one bias current per motor pool still adapts (homeostatic balance of the actions, not a synaptic weight)
