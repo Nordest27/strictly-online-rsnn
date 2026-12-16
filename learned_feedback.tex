@@ -104,7 +104,8 @@ neuromorphic hardware requires. Under these \emph{strictly online} constraints t
 standard rule for recurrent spiking networks, e-prop, delivers credit through fixed random
 feedback or feedback that mirrors the readout, and so carries only the \emph{partial}
 derivative of the loss with respect to each neuron: credit earned through other neurons is
-dropped, and a neuron with no synapse onto an output receives a random signal. We show
+dropped, and a neuron with no synapse onto an output receives a random or merely correlational
+signal. We show
 that the missing credit can be learned online, locally and without weight transport.
 Neuronal noise makes the causal effect of a spike well defined: the \emph{flip effect},
 the change in a target's firing probability caused by a presynaptic spike, is computed by
@@ -150,8 +151,11 @@ effect of neuron $j$'s spike on the loss through its direct synapses onto the ou
 The total derivative $dE/dz_j$, which also counts the effect through other neurons, is in
 the words of the original work ``not available online''. The adaptive variant learns the
 feedback weights by mirroring the readout's plasticity, which is the best one can do for the
-partial derivative; a neuron with no synapse onto an output has nothing to mirror and
-receives a random projection of the output errors. In deep networks, and in networks whose
+partial derivative. A neuron with no synapse onto an output has no readout weight to
+mirror: with fixed feedback it receives a random projection of the output errors, and if the
+readout's update is applied to its feedback anyway, the feedback learns the correlation of
+its activity with the errors, which cannot separate the neuron's own effect from that of
+whatever drives it. In deep networks, and in networks whose
 outputs are populations of spiking neurons rather than a linear readout, this is most
 neurons.
 
@@ -216,14 +220,16 @@ UORO, OSTL & approx.\ / memory & approx.\\
 Synthetic gradients & no (transport) & learned\\
 Feedback alignment & yes (non-recurrent) & random\\
 e-prop, random & yes & random projection\\
-e-prop, adaptive & yes & random$^\dagger$\\
+e-prop, adaptive & yes & correlational$^\dagger$\\
 Node perturbation & yes & scalar, variance $\propto n$\\
 \textbf{\Method{}} & yes & learned mean Jacobian\\
 \bottomrule
 \end{tabular}
 
 \smallskip
-\footnotesize $^\dagger$ for neurons with no synapse onto an output.
+\footnotesize $^\dagger$ for neurons with no synapse onto an output: with no readout weight to mirror, the
+readout's update applied to the feedback learns the correlation of the neuron's activity with
+the output errors.
 \end{table}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
