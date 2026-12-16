@@ -212,7 +212,7 @@ whereas the local rules, \method{} among them, scale with the number of synapses
 \caption{Credit-assignment methods under the strictly online constraints. Online: no stored
 trajectory, every update at every step. Local: each update uses only quantities at its synapse,
 its two neurons and broadcast scalars, with no weight transport. Cost per step for $n$ neurons, $S\le n^2$
-synapses, $r$ feedback links per neuron and trajectories of length $T$; in sparse, locally
+synapses, $r$ feedback links per neuron, trajectories of length $T$ and truncation window $K$; in sparse, locally
 connected networks $S\approx n\times$fan-in, far below $n^2$, and the local rules scale with
 $S$, as \citet{eprop2020} note for e-prop. ``Deep credit'': what a
 neuron with no synapse onto an output receives.}
@@ -223,6 +223,7 @@ neuron with no synapse onto an output receives.}
 Method & online & local & memory & time per step & deep credit\\
 \midrule
 BPTT & no (stored trajectory) & no & $O(S+nT)^\S$ & $O(ST)^\S$ & exact\\
+Truncated BPTT & yes (window $K$) & no & $O(S+nK)$ & $O(SK)$ & exact within $K$ steps, none beyond\\
 RTRL & yes & no & $O(nS)$ & $O(n^2S)$ & exact\\
 UORO & yes & no & $O(S)$ & $O(S)$ & unbiased rank-one estimate, noisy\\
 OSTL & yes & no & $O(S)^\ddagger$ & $O(S)^\ddagger$ & exact without lateral recurrence\\
