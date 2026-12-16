@@ -762,6 +762,18 @@ bootstrap, but replaces the backpropagation step by the flip effect over the rea
 (one hop per step, computed at each synapse), predicts from relayed error carriers rather than from the layer's
 activity, and runs online in a spiking recurrent network.
 
+\paragraph{Frozen layers as a test of credit.} Freezing the hidden layers and training only
+the readout is a standard control, from reservoir computing to the ``shallow learning''
+baseline of \citet{Lillicrap2016}, and \citet{Lindsey2020LearningToLearn} vary which layers
+are plastic to show that credit reaches the non-readout layers. Freezing the layers
+\emph{above} the learning ones, as we do, is a harder test that we have not found used
+deliberately. It matters most for feedback alignment: the hidden update helps only if
+$e^\top W B e>0$ \citep{Lillicrap2016}, and this holds because the forward weights $W$ above
+come to align with the fixed feedback $B$ as they learn \citep{Lillicrap2016,Refinetti2021Align}.
+With $W$ frozen there is no alignment phase, and random feedback helps only by chance, which is
+the regime where e-prop with random feedback stays at the frozen floor in our experiments. A
+learned credit has to be right about the frozen weights as they are.
+
 \paragraph{Perturbation and learned credit.} Node perturbation
 \citep{fiete2006gradient,Werfel2005LearningCurves,Hiratani2022NodePerturbation,Dalm2026NodePerturbation}
 estimates gradients from a scalar and scales poorly with size. \citet{Lansdell2023} learn
