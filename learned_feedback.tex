@@ -656,7 +656,11 @@ network with the same value field, improves top-frozen performance at four and s
 dense, task-relevant target: it rewards features that tell how the game is going, every
 step. The curves (Figure~\ref{fig:compose}) show a trade: with the value source the network
 learns more slowly at first, but the task-only runs stall on an early plateau at four and
-six layers, and the value-sourced runs pass them and keep improving.
+six layers, and the value-sourced runs pass them and keep improving. The plateau is not
+permanent: run to $30$M steps (three seeds per arm, four layers), the task-only runs climb off
+it and end within the seed spread of the value-sourced runs. At four layers the value source
+therefore speeds learning up rather than raising where it ends; the six- and eight-layer
+pairs are being rerun at the longer budget.
 
 \begin{figure*}[t]
 \centering
