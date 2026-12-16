@@ -698,8 +698,10 @@ learns more slowly at first, but the task-only runs stall on an early plateau at
 six layers, and the value-sourced runs pass them and keep improving. The plateau is not
 permanent: run to $30$M steps (three seeds per arm, four layers), the task-only runs climb off
 it and end within the seed spread of the value-sourced runs. At four layers the value source
-therefore speeds learning up rather than raising where it ends; the six- and eight-layer
-pairs are being rerun at the longer budget. The value-sourced curves are also cleaner within
+therefore speeds learning up rather than raising where it ends. At six layers (one seed, $30$M
+steps) the pattern repeats: the task-only run leaves its plateau late and ends a little below
+the value-sourced run, a gap of the size seeds differ by at four layers. The eight-layer pair
+is being rerun at the longer budget. The value-sourced curves are also cleaner within
 a run: they rarely fall back from their best, while every task-only run drops off its early
 peak and spends a large part of training below it. They are not more consistent across
 seeds, though: at four layers the value-sourced runs end further apart than the task-only
