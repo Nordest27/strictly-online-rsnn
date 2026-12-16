@@ -238,8 +238,8 @@ RTRL & yes & no & yes & $O(nS)$ & $O(n^2S)$ & exact\\
 UORO & yes & no & yes & $O(S)$ & $O(S)$ & unbiased rank-one estimate, noisy\\
 OSTL & yes & yes & no & $O(S)^\ddagger$ & $O(S)^\ddagger$ & exact without lateral recurrence\\
 Synthetic gradients & yes & no & yes & $O(S+n^2)$ & $O(S+n^2)$ & learned\\
-Feedback alignment & yes (non-recurrent) & yes & no (direct: yes) & $O(S)$ & $O(S)$ & random\\
-e-prop, random & yes & yes & yes & $O(S)$ & $O(S)$ & random projection\\
+Feedback alignment & feedforward only$^\P$ & yes & no (direct: yes) & $O(S)$ & $O(S)$ & random\\
+e-prop, random; RFLO & yes & yes & yes & $O(S)$ & $O(S)$ & random projection\\
 e-prop, adaptive & yes & yes & yes & $O(S)$ & $O(S)$ & correlational$^\dagger$\\
 Node perturbation & yes & yes & yes & $O(S)$ & $O(S)$ & scalar, variance $\propto n$\\
 \textbf{\Method{}} & yes & yes & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
@@ -256,7 +256,10 @@ synthesiser per layer, here a linear map of size $n^2$. $^\S$ BPTT stores neuron
 per-synapse values. To deliver an update at every step it must run back through the whole
 past each time, $O(ST)$ per step; updating once per trajectory averages this to $O(S)$ per
 step, but only by waiting for the trajectory to end. With per-synapse state, such as the synaptic noise of our networks, its memory becomes $O(ST)$
-unless that state is regenerated from the random seed. Not local in space: RTRL and UORO need every
+unless that state is regenerated from the random seed. $^\P$ in a recurrent network feedback
+alignment replaces the transposed weights inside BPTT, which still needs the stored past; its
+online form for recurrent networks drops the temporal terms and keeps per-synapse traces,
+which is e-prop with random feedback and, derived independently, RFLO \citep{murray2019local}. Not local in space: RTRL and UORO need every
 neuron's sensitivity to every weight (UORO through global random projections); a
 synthesiser reads a whole layer. Not local in time: BPTT and truncated BPTT read a stored
 past; OSTL, and feedback alignment through layers, backpropagate across every layer within a
