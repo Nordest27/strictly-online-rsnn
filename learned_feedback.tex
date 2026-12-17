@@ -149,8 +149,8 @@ e-prop \citep{eprop2020}. Each synapse keeps an eligibility trace computed forwa
 and each neuron multiplies it by a learning signal $L_j$ delivered by feedback weights from
 the outputs. The learning signal is the partial derivative $\partial E/\partial z_j$, the
 effect of neuron $j$'s spike on the loss through its direct synapses onto the outputs.
-The total derivative $dE/dz_j$, which also counts the effect through other neurons, is in
-the words of the original work ``not available online''. The adaptive variant learns the
+The total derivative $dE/dz_j$, which also counts the effect through other neurons, cannot
+be computed online, so e-prop uses the partial one. The adaptive variant learns the
 feedback weights by mirroring the readout's plasticity, which is the best one can do for the
 partial derivative. A neuron with no synapse onto an output has no readout weight to
 mirror: with fixed feedback it receives a random projection of the output errors, and if the
