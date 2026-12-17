@@ -844,6 +844,19 @@ flat spectra. Mixing them trades one regime for the other, and two local tests o
 rank failed to set the mix. How a network can adapt its feedback rank to where the credit needs
 it, with local rules, remains open.
 
+\paragraph{Future work: forward-only synapses.} The rule sends its backward value over the
+forward synapse (Limitations). On a fully directed graph, a separate feedback connection from
+$k$ to $j$ could carry $\psi_kC_k$, with its weight $\hat b_{kj}$ learned by the same normalised
+regression as the feedback links: $k$'s next spike regressed on $\psi_k\,(z_j-p_j)$, the
+residual of $j$'s own noise, which removes the correlation through common drive and leaves
+$j$'s causal effect on $k$. In a toy network the measured weights tracked the true ones
+closely, but the backward value built from them lost part of the credit direction with
+depth, and the measurement needs activity, so it is slower at low firing rates. Restricting
+the values a weight can take would make it easier: with the sign fixed by the presynaptic
+neuron's type (Dale's law) only a magnitude has to be measured, and with a few weight levels
+the feedback synapse only has to pick the right one, after which noise no longer moves it.
+Both constrain the forward network too, which is the trade-off to study.
+
 \section{Conclusion}
 \label{sec:conclusion}
 
