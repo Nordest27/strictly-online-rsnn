@@ -844,18 +844,20 @@ flat spectra. Mixing them trades one regime for the other, and two local tests o
 rank failed to set the mix. How a network can adapt its feedback rank to where the credit needs
 it, with local rules, remains open.
 
-\paragraph{Future work: forward-only synapses.} The rule sends its backward value over the
-forward synapse (Limitations). On a fully directed graph, a separate feedback connection from
-$k$ to $j$ could carry $\psi_kC_k$, with its weight $\hat b_{kj}$ learned by the same normalised
-regression as the feedback links: $k$'s next spike regressed on $\psi_k\,(z_j-p_j)$, the
-residual of $j$'s own noise, which removes the correlation through common drive and leaves
-$j$'s causal effect on $k$. In a toy network the measured weights tracked the true ones
-closely, but the backward value built from them lost part of the credit direction with
-depth, and the measurement needs activity, so it is slower at low firing rates. Restricting
-the values a weight can take would make it easier: with the sign fixed by the presynaptic
-neuron's type (Dale's law) only a magnitude has to be measured, and with a few weight levels
-the feedback synapse only has to pick the right one, after which noise no longer moves it.
-Both constrain the forward network too, which is the trade-off to study.
+\paragraph{Future work: forward-only synapses.} Our results assume synapses that can signal back
+to their presynaptic neuron (Limitations); within that assumption the rule is cheap, linear in
+the number of synapses per step. Hardware that routes events forward only needs a variant, which
+we leave to studies targeting it. The natural one is a separate feedback connection from $k$ to
+$j$ that carries $\psi_kC_k$, with a weight learned by the same normalised regression as the
+feedback links: $k$'s next spike regressed on the residual of $j$'s own noise, $z_j-p_j$, which
+removes the correlation through common drive and leaves $j$'s causal effect on $k$. In toy
+networks the sign of each hop carried most of the value: with every layer plastic, learning with
+the sign alone matched the exact flip effect, while credit that had to cross layers that do not
+learn lost accuracy without the magnitude. Measuring the weights from noise worked at high firing
+rates but degraded at sparse ones. Restricting the values a weight can take would make this
+easier: with the sign fixed by the presynaptic neuron's type (Dale's law) it is known for free,
+and with a few weight levels the feedback synapse only has to pick the right one. Both constrain
+the forward network too, which is the trade-off such studies would have to weigh.
 
 \section{Conclusion}
 \label{sec:conclusion}
