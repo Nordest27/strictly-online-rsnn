@@ -98,7 +98,7 @@ Spiking Neural Networks with Learned Feedback\thanks{Code and experiments:
 \maketitle
 
 \begin{abstract}
-Learning continuously from a single stream of experience, with every update made at
+Learning continuously from a single stream of experience, with every update available at
 every timestep from quantities local in space and time, is how brains learn and what
 neuromorphic hardware requires. Under these \emph{strictly online} constraints the
 standard rule for recurrent spiking networks, e-prop, delivers credit through fixed random
@@ -200,8 +200,9 @@ at the bottom of six-layer networks (Section~\ref{sec:results}).
 \label{sec:setting}
 
 A learner is \emph{strictly online} if (i) it sees a single stream of experience, with no
-replay buffer, stored trajectory or parallel copies; (ii) every parameter is updated at
-every timestep, from quantities local to the parameter in space (its synapse, its two
+replay buffer, stored trajectory or parallel copies; (ii) every parameter's update is
+available at every timestep (it may be applied at once or accumulated as running state and
+applied later), from quantities local to the parameter in space (its synapse, its two
 neurons, globally broadcast scalars, and messages sent back over the same synapse) and in
 time (state carried forward, never a quantity of the future or a stored past, and no signal
 crossing more than one synapse per step); (iii) the network state is never reset: membrane potentials, adaptation and optimiser
