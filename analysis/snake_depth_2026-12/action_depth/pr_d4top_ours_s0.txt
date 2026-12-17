@@ -1,0 +1,7 @@
+
+outputs/pr_d4top_ours_s0(5)_probe.npz
+  balanced accuracy (0.25 = chance, 1 = perfect)
+   window     n        input         L1_E         L1_I         L2_E         L2_I         L3_E         L3_I         L4_E         L4_I policy_field  value_field        pools
+    first  4033        0.695        0.724        0.683        0.720        0.712        0.725        0.725        0.746        0.714        0.746        0.714        0.981
+       w0  4033        0.695        0.724        0.683        0.720        0.712        0.725        0.725        0.746        0.714        0.746        0.714        0.981
+     last  4839        0.799        0.823        0.323        0.850        0.620        0.882        0.538        0.893        0.884        0.887        0.870        0.993
