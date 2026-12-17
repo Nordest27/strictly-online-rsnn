@@ -849,37 +849,391 @@ layers, and delivers directional credit to the bottom of six-layer networks.
 
 \onecolumn
 \appendix
-\section{From a Broadcast Scalar to a Learned Jacobian}
+\section{The Road to the Rule}
 \label{app:perturbation}
-The rule is the end point of a line of work in which each step was forced by the strictly
-online constraints.
+\Method{} is the end point of a line of work in which every step was forced by the same
+strictly online constraints (Section~\ref{sec:setting}). This appendix collects the rules and
+mechanisms we tried on the way, with their equations, in the order in which they appeared.
+Most of them learn something, several are interesting in their own right, and each failure
+pointed to the next step. Unless stated otherwise, every quantity below is local in space and
+time in the sense of Section~\ref{sec:setting}: it uses a synapse, its two neurons, broadcast
+scalars and running statistics of them. Where a mechanism was only tested in a toy task, we
+say so.
 
-\paragraph{No feedback.} Our first rule needed no feedback pathway at all. Each neuron's
-noise is a perturbation of its own input; correlating a local trace of that perturbation
-with the broadcast TD error gives an update whose expectation splits into a REINFORCE-like
-perturbation gradient and a reward-modulated, Hebbian-like \emph{drift}. With one scalar it
-learned to control a planar arm through eight layers with frozen motor pools, and to play
-Snake with frozen motor pools, where e-prop with random feedback did not learn. But its
-credit is a scalar: as the network grows the variance of perturbation estimates grows with
-the number of perturbed units \citep{Werfel2005LearningCurves}, and the rule learns slowly
-far from the output.
+\paragraph{Notation.} As in the main text, $z_j^t$ is the spike of neuron $j$, $V_j^t$ its
+membrane, $\psi_j^t$ its pseudo-derivative and $\delta_t$ the TD error. Running means are
+written with a bar ($\bar z_j$, $\bar\psi_j$, $\bar\delta$, $\overline{|\delta|}$) and are
+exponential averages over about a second unless stated. $\pi_{ji}^t=\bar z_i^t-\beta\epsilon_{ji}^t$
+is the presynaptic factor of e-prop's ALIF eligibility, so that $e_{ji}^t=\psi_j^t\pi_{ji}^t$.
+$\mathcal F_\lambda$ is the credit trace of the actor: $p^t=\lambda p^{t-1}+x^t$ for an
+input $x^t$, and the optimiser descends on $\sum_t\delta_t\,p^t$, or ascends where the sign is
+stated.
 
-\paragraph{Relevance and the causal test.} A neuron can only use credit if it can move the
-output. Asking which neurons are \emph{relevant} led us to a causal test, checked at the
-synapse: would a spike of $j$, now, flip its target $k$ across threshold? Propagated back
-from the outputs, such checks identify the neurons on live causal paths.
+% ---------------------------------------------------------------------------
+\subsection{A Broadcast Scalar: the Perturbation Rule}
+\label{app:perturbation-rule}
 
-\paragraph{The flip effect.} Under soma noise the yes/no test has an exact graded form, the
-change in $k$'s firing probability caused by $j$'s spike (Section~\ref{sec:flip}).
+Our first rule needed no feedback pathway at all. Every neuron $j$ draws one Gaussian sample
+$n_j^t\sim\mathcal N(0,1)$ per step, and each synapse that transmits a spike at that step
+delivers $w_{ji}+\sigma n_j^t$ instead of $w_{ji}$. The noise is shared by all afferents of a
+neuron and is the only source of exploration in the hidden layers. Each synapse keeps the
+noise it has delivered, filtered by the membrane decay,
+\begin{equation}
+\chi_{ji}^t=\alpha\,\chi_{ji}^{t-1}+\sigma\,n_j^t\,z_i^{t-1},
+\label{eq:app-chi}
+\end{equation}
+a local record of how the noise has moved the membrane through this synapse. With a
+postsynaptic gate $g_j^t$, the \emph{score} of the synapse is
+\begin{equation}
+s_{ji}^t=\kappa\,g_j^t\,\pi_{ji}^t\,\frac{\chi_{ji}^t}{\sigma^2},\qquad\kappa=1-\alpha^2 ,
+\label{eq:app-score}
+\end{equation}
+and the update is the broadcast TD error times the credit trace of the score,
+$\Delta w_{ji}\propto-\sum_t\delta_t\,\mathcal F_\lambda(s_{ji})^t$. For fixed weights,
+$\sum_t\delta_t\,p^t=\sum_t s^tA^t$ with $A^t=\sum_{k\ge0}\lambda^k\delta_{t+k}$, so each score
+is weighted by an advantage estimate of what followed it.
 
-\paragraph{The perturbation rule.} Each neuron's noise $\sigma\xi_j^t$ perturbs its membrane; a synapse keeps a trace of the
-noise it was exposed to, filtered like the eligibility, and the update is the broadcast TD
-error times that trace. Its expectation splits into a REINFORCE-like perturbation gradient
-and a drift: a reward-modulated, Hebbian-like term that strengthens activity preceding
-better-than-expected outcomes and controls where the network remains plastic. The rule
-needs no feedback pathway and learns with one broadcast scalar; its variance grows with the
-number of perturbed units. \todo{Condense the decomposition, the single-neuron analysis and
-the Hebbian structure of the drift from the archived paper.}
+\paragraph{Two terms from one sample.} Because the noise is Gaussian, Stein's identity
+$\mathbb E[n\,f(n)]=\mathbb E[f'(n)]$ turns the mean of the score into a derivative through the
+true dynamics of the network, including resets, adaptation and recurrence. Applied to the
+product with the advantage it splits the expected update in two:
+\begin{equation}
+\mathbb E\big[A^t s_{ji}^t\big]=
+\underbrace{\mathbb E\big[e_{ji}^t\,D_{ji}A^t\big]}_{\text{perturbation gradient}}
++\underbrace{\mathbb E\big[A^t\,D_{ji}e_{ji}^t\big]}_{\text{drift}},
+\label{eq:app-two-terms}
+\end{equation}
+where $D_{ji}$ is the derivative with respect to $w_{ji}$ seen through the kernel of the noise
+trace, and $g=\psi$ makes $g\pi=e$ the eligibility. The first term is the REINFORCE
+principle \citep{Williams1992REINFORCE}: the sensitivity of the subsequent TD errors to the
+weight, weighted by the eligibility. The second, the \emph{drift}, is the sensitivity of the
+eligibility to the weight, weighted by the outcome. One Gaussian sample thus gives a
+score-function estimate of the reward gradient and a zeroth-order estimate of a second-order
+quantity, the weight derivative of the eligibility.
+
+\paragraph{The empirically found rule.} The rule we first used had the gate $g=\psi$ and was
+found by trying variants and keeping the one that learned. Descending on $\sum_tA^ts^t$
+descends on both terms of Eq.~\eqref{eq:app-two-terms}: the drift with a useful sign and the
+gradient against the return. It learned because the drift carried it: in a toy task the drift
+alone learned as well as the full score, while the noise part contributed nothing net.
+Reversing its sign silenced the network (the drift then pushed the gated weights down), and
+removing the gate ($g=1$, so that the eligibility no longer depends on the postsynaptic
+noise) removed the drift and left only the wrongly signed gradient, which failed.
+
+\paragraph{The corrected gate.} To first order the noise part is the score with a gate that
+does not depend on the current noise, $\kappa\,\psi_0\,\pi\,\chi/\sigma^2$. Replacing $\psi$ by
+$\psi-2\bar\psi$, with $\bar\psi$ the running mean of the gate, flips the sign of the gradient
+and keeps that of the drift:
+\begin{equation}
+\Delta w_{ji}\propto-\sum_t\delta_t\;\mathcal F_\lambda\!\left(\kappa\,\big(\psi_j-2\bar\psi_j\big)\,
+\pi_{ji}\,\frac{\chi_{ji}}{\sigma^2}\right)^{\!t}.
+\label{eq:app-pert-rule}
+\end{equation}
+In later versions the two parts were kept in separate traces with their own coefficients and
+optimiser statistics: a drift trace with the gate $\psi-\bar\psi$ and a gradient trace with
+$-\bar\psi$.
+
+\paragraph{Where to inject the noise.} The shared synaptic noise of Eq.~\eqref{eq:app-chi} is an
+\emph{input-gated node perturbation}: one sample per neuron and step, as in node perturbation,
+so the dimension of the exploration grows with the number of neurons rather than synapses
+\citep{Werfel2005LearningCurves}; but the noise enters only through synapses that transmit, so
+every sample that moves the membrane is attributed to a synapse that is credited for it. We
+also tried independent noise per synapse (a hash of the neuron's sample, the synapse and the
+time), which removes the multiplicity of afferents sharing a neuron's noise and learned less
+well, and noise on the membrane, with one trace per neuron, $\chi_j^t=\alpha\chi_j^{t-1}+\sigma n_j^t$,
+which weights all presynaptic activity equally and estimated both terms less well where inputs
+are sparse. The soma noise of the main text is this last placement; it returned when the
+rule needed firing probabilities (Section~\ref{app:spikes-as-actions}).
+
+\paragraph{Where the scalar stops.} With one broadcast scalar, the variance of the estimate
+grows with the number of perturbed units \citep{Werfel2005LearningCurves}, and the rule learned
+slowly far from the output. It still learned where e-prop with random feedback did not: Snake and
+a planar arm with frozen motor pools (Section~\ref{sec:results-perturbation}).
+
+% ---------------------------------------------------------------------------
+\subsection{The Drift}
+\label{app:drift}
+
+\paragraph{Its objective.} In a trained network the drift is close to the weight derivative
+of the eligibility, $P\approx\bar c\,\partial\mathbb E[e]/\partial W$, with $\bar c$ the average
+number of afferents sharing a neuron's noise. Since the optimiser descends, the drift minimises
+\begin{equation}
+L_H(W)=\sum_t\mathrm{sg}(A^t)\,e^t ,
+\label{eq:app-LH}
+\end{equation}
+with $\mathrm{sg}$ marking the outcome as a fixed modulator. With an accurate critic $A$ has zero
+mean, so $L_H$ is a covariance: the drift moves eligibility, the sensitivity and plasticity of a
+synapse's neuron, away from moments followed by better-than-expected outcomes, freezing those
+responses, and towards moments followed by worse ones, keeping them plastic. Each synapse
+descends its own cost, so the joint update is a game rather than the gradient of any scalar
+function; its Jacobian is asymmetric and no positive per-synapse rescaling makes it a gradient.
+The drift allocates plasticity; the gradient term improves the policy within that allocation.
+
+\paragraph{Its Hebbian structure.} Because the noise is shared per postsynaptic neuron, the
+drift factorises as $P_{ji}\approx h_j\,u_{ji}$, a presynaptic trace times a postsynaptic factor.
+The factor is positive while the neuron is depolarised below threshold and negative at the
+spike and during reset and refractoriness. Since the optimiser descends, a positive TD error
+then depresses inputs active during subthreshold depolarisation and potentiates those active
+around a spike: the sign pattern of voltage-based plasticity \citep{Clopath2010Voltage}, here
+gated by the TD error and reversed when it is negative. The resemblance is one of structure:
+noise-free rules built from the average factor, or the Clopath rule itself, drove the activity
+to silence or saturation, while the drift limits itself because it is carried by the gate,
+which closes when a neuron is silent or refractory.
+
+\paragraph{Why noise.} In the deterministic network the derivative of the eligibility is
+degenerate, zero almost everywhere and impulsive where a weight change moves a spike, and these
+events carry most of the drift. The noise smooths them, as in zeroth-order optimisation. A
+deterministic surrogate built from e-prop's quantities captured part of the drift, and a
+noise-free \emph{shadow} of each neuron (the same inputs without the injected noise) gives an
+exact centre for the gate, $\psi-\psi^{\mathrm{shadow}}$, whose second term drops out of the
+expectation and lowers the variance. The drift is always estimated through the noise; what
+varies is how long its trace is.
+
+\paragraph{Centring and the homeostat.} While the critic is biased, $\mathbb E[\delta]\neq0$ and
+the drift contains a term $\mathbb E[\delta]\,\mathbb E[P]$ that pushes every neuron's
+sensitivity the same way. Modulating the drift by $\delta_t-\bar\delta_t$ removes it. The
+uncentred bias is not only a nuisance, though: early in training it wakes initially quiet
+neurons. A homeostat replaces it in a controlled form, adding to the drift trace
+\begin{equation}
+c_H\,\overline{|\delta|}\,\big(\bar\psi_j-\psi^*\big),
+\label{eq:app-homeostat}
+\end{equation}
+which pulls each neuron's average sensitivity towards a target $\psi^*$; the drift trace supplies
+the direction in which the weights change $\bar\psi_j$, and $\overline{|\delta|}$ keeps the term
+in proportion to the reward-driven ones. Variants: a one-sided floor, $\min(0,\bar\psi_j-\psi^*)$,
+that only revives dying neurons; per-neuron targets captured from each neuron's own $\bar\psi_j$
+after a warm-up; and heterogeneous targets, so that neurons settle at different sparseness.
+We also tried a deterministic \emph{revival} for neurons outside the range where $\psi>0$, on
+worse-than-expected outcomes, $\Delta w\propto-\max(0,-\delta)\,\mathcal F_\lambda(d_j\,\bar z_i)$,
+with $d_j$ the signed distance of the membrane from that range; and the removal of each synapse's
+state-independent drift direction by subtracting a slow running mean of its drift increment,
+which keeps the per-state freeze.
+
+\paragraph{A surprise-modulated drift.} Replacing or complementing $\delta$ by
+$|\delta|-\overline{|\delta|}$ in the drift's modulator,
+\begin{equation}
+m_t=c_\delta\,\delta_t+c_S\big(|\delta_t|-\overline{|\delta|}\big),
+\label{eq:app-surprise-drift}
+\end{equation}
+freezes the responses around surprising moments, good or bad, and keeps routine ones plastic:
+a salience-gated consolidation.
+
+% ---------------------------------------------------------------------------
+\subsection{Neuron-Local Rewards}
+\label{app:local-rewards}
+
+Because the score correlates a neuron's own noise with whatever it is multiplied by, a reward
+computed inside the neuron is credited exactly like the broadcast TD error: each synapse
+correlates its noise trace with the neuron's local reward minus a running baseline and adds the
+result to its update. Local objectives therefore need no new machinery, and by Stein's identity
+each is followed along its derivative through the true dynamics.
+
+\paragraph{Decorrelation.} All inputs from the inhibitory (I) population arrive on a separate
+channel, so that every neuron sees the inhibition it receives, $I_j^{\mathrm{inh}}$. The reward
+\begin{equation}
+r_{j,t}^{\mathrm{dec}}=-c_D\,\frac{(z_j^t-\bar z_j^t)\,(I_j^{\mathrm{inh},t}-\bar I_j^{\mathrm{inh},t})}{\bar I_j^{\mathrm{inh},t}}
+\label{eq:app-decorr}
+\end{equation}
+penalises spiking in step with that inhibition. Since the I neurons pool the excitatory neurons
+that drive them, firing with the received inhibition means firing with one's neighbours, and the
+reward pushes each neuron towards responses its neighbourhood does not already provide. Its
+meaning rests on the I channel staying inhibitory; without Dale's law a fraction of the I$\to$E
+synapses changed sign during long runs, and enforcing the signs on all connections of a deep
+network made learning fail. The homeostat and the decorrelation compete for the same neurons,
+and the decorrelation alone was the more useful of the two.
+
+\paragraph{Contrast.} A second local reward is gated by the outcome. With $q_j^t$ a $\lambda$-trace
+of the neuron's squared deviation $(z_j^t-\bar z_j^t)^2$,
+\begin{equation}
+r_{j,t}^{\mathrm{con}}=c_C\,\delta_t\,q_j^t ,
+\qquad
+D_{ji}\big(\delta\,q_j\big)=\underbrace{\delta\,D_{ji}q_j}_{\text{local part}}
++\underbrace{q_j\,D_{ji}\delta}_{\text{gradient part}} .
+\label{eq:app-contrast}
+\end{equation}
+The local part is the outcome times the derivative of the neuron's own squared deviation, and
+acts the same at every depth: after a good outcome the response sharpens (a neuron above its
+mean is pushed further up, one below further down), after a bad one it becomes more uniform. The
+drift and the contrast thus control two variables of the same neuron, its sensitivity and the
+size of its deviation: good outcomes leave predictable, selective patterns, bad ones variable,
+uniform ones. The gradient part is the perturbation gradient weighted by the neuron's own
+deviation, an attention over moments and neurons built from the network's activity, at the
+cost of a bias. Cleaner forms followed: a \emph{contrast drift}, a drift whose gate is the
+centred squared deviation,
+\begin{equation}
+\Delta w_{ji}\propto c_K\,\delta_t\,\mathcal F_\lambda\!\Big(\big(\mathrm{dev}_j^2-\kappa\,\overline{\mathrm{dev}_j^2}\big)\,\pi_{ji}\,\frac{\chi_{ji}}{\sigma^2}\Big)^{\!t},
+\qquad \mathrm{dev}_j=\tilde z_j-\bar{\tilde z}_j ,
+\label{eq:app-contrast-drift}
+\end{equation}
+with $\tilde z_j$ the postsynaptic spike trace (a rate-neutral gate,
+$\mathrm{dev}^2-F\tilde z$ with $F$ the trace's Fano-like ratio, makes it BCM-like); and a
+noise-free \emph{TD-gated covariance Hebbian} term that computes the contrast's expected local
+update directly,
+\begin{equation}
+\Delta w_{ji}\propto c_B\,\delta_t\,\mathcal F_\lambda\!\big((\tilde z_j-\bar{\tilde z}_j)\,\psi_j\,\bar z_i\big)^t ,
+\label{eq:app-hebb}
+\end{equation}
+with e-prop's eligibility in place of the noise-measured sensitivity. On a two-layer arm this
+Hebbian term together with the perturbation gradient matched the contrast, and the drift added
+nothing; on a discrete selection task the Hebbian term hurt and the drift helped, mostly by
+recruiting the quiet near-threshold neurons that the Hebbian term pruned.
+
+\paragraph{A deterministic spike cost.} Firing rates drifted in long runs, so we added a cost
+per spike credited through e-prop's eligibility rather than through the noise,
+\begin{equation}
+\Delta w_{ji}=-\eta\,c\,\big(z_j^t-\bar z_j^t\big)\,e_{ji}^t ,
+\label{eq:app-spike-cost}
+\end{equation}
+local in space and time and with the variance of the eligibility rather than of a noise score.
+Without the running mean every spike costs the same; variants tax only the rate above a floor,
+which keeps silence from being absorbing, or act on a two-sided band, taxing spikes above it
+and rewarding them below. This cost is the one regulariser that survived into the final rule.
+
+% ---------------------------------------------------------------------------
+\subsection{Feedback-Free E-prop and Surprise}
+\label{app:surprise}
+
+E-prop without feedback replaces each neuron's learning signal by the broadcast TD error, a
+three-factor rule with no noise, $\Delta w_{ji}\propto\delta_t\,\mathcal F_\lambda(e_{ji})^t$.
+Its expected update vanishes wherever the outcome does not depend on the neuron, and without
+centring its uncentred $\delta<0$ times $e\ge0$ silences the network. Replacing the signed error by
+\emph{surprise},
+\begin{equation}
+\Delta w_{ji}\propto\big(|\delta_t|-\overline{|\delta|}\big)\,\mathcal F_\lambda(e_{ji})^t ,
+\label{eq:app-surprise}
+\end{equation}
+gives a different local objective: its expectation is the covariance of surprise with
+$\partial z_j/\partial w_{ji}$, nonzero even where the outcome does not depend on the neuron, so each
+neuron becomes sensitive to what precedes surprising outcomes, good or bad. It builds
+valence-free features, and the readouts carry the valence. Combined with the drift, which keeps
+the activity patterns that paid off, it gives a coherent division of labour: surprising and good
+moments are represented and frozen, surprising and bad ones are represented but their response
+re-explored, routine good ones become sparse habits, and routine bad ones are slowly
+re-explored. Alone, surprise e-prop let firing rates creep up, since activity itself raises
+$|\delta|$; the noise-credited spike cost could not hold it, but the drift did, and the
+deterministic spike cost of Eq.~\eqref{eq:app-spike-cost} was introduced for it.
+
+% ---------------------------------------------------------------------------
+\subsection{Spikes as Actions}
+\label{app:spikes-as-actions}
+
+\paragraph{Was it worth firing?} If a spike is the neuron's action, credit can be written only
+when the neuron acts. The \emph{spike write} rule enters the eligibility into a TD trace only on
+the steps at which the postsynaptic neuron spikes,
+\begin{equation}
+T_{ji}^t=\lambda_s\,T_{ji}^{t-1}+z_j^t\,e_{ji}^t,\qquad \Delta w_{ji}\propto\delta_t\,T_{ji}^t ,
+\label{eq:app-spike-write}
+\end{equation}
+paired with a cost per spike. It is deterministic and biased like the drift, and its argument
+is selection rather than gradient estimation: spikes followed by good outcomes become more
+likely, and the others less. Because credit is sparse, $\lambda_s$ can be very long. A strictly
+event-driven form needs no per-step synapse code: each neuron accumulates
+$K_j=\sum_k\lambda^k\delta_{t-k}$ since its last spike, and at a spike every incoming synapse
+collects its tag times $K_j$ and takes a lazy optimiser step. As a selection rule it gives no
+credit for creating spikes, so it needs a source of candidates: in a toy delayed-reward task the
+noise homeostat of Eq.~\eqref{eq:app-homeostat} was that generator, while rate homeostats on the
+threshold restored firing without learning.
+
+\paragraph{The Bernoulli neuron.} With soma noise the spike is a Bernoulli action with an
+exact probability, $p_j=\Phi\big((\bar V_j-\vartheta_j)/\sigma\big)$ from the pre-noise membrane, and
+its REINFORCE score
+\begin{equation}
+s_{ji}^t=\frac{(z_j^t-p_j^t)\,\phi(m_j^t)}{\sigma\,p_j^t(1-p_j^t)}\,\pi_{ji}^t,
+\qquad m_j=\frac{\bar V_j-\vartheta_j}{\sigma},
+\label{eq:app-bern}
+\end{equation}
+makes \emph{not} spiking a decision too. It must use the pre-noise membrane: a smooth surrogate of
+the probability evaluated on the noisy membrane learned in the wrong direction at every
+temperature. In a toy task it beat spike-only selection and stayed sparse without a floor. A
+parameter $\kappa$ in $z-\kappa p$ interpolates between unbiased REINFORCE ($\kappa=1$) and
+pure spike selection ($\kappa=0$). This is where firing probabilities, and the soma noise of the
+main text, entered the work.
+
+\paragraph{Latches.} For memory we used latch neurons, which switch on and hold. Their credit
+needs the noise that could have caused a switch, so the \emph{switch trace} keeps the noise
+delivered while the latch was near its switching band in a slow trace, and the rest in a fast
+one, split by a gate computed from the state before the noise so that the split is unbiased.
+For e-prop it is the Stein estimate of $\partial z/\partial w$, the eligibility $z\,N$ with $N$
+the trace; it was checked against finite differences. A \emph{wipe} variant replaces the slow
+decay by an overwrite at each switch, since older noise no longer matters once the state has
+changed. The latch's write can also be treated as its action: at a write each incoming synapse
+tags its filtered input, holds the tag while latched, and learns
+$\Delta w\propto\delta_t\,\mathrm{tag}_{ji}$, with a cost paid once per write so that useless
+writes fade and older memories survive; with surprise as the modulator the latch stores what
+predicts outcomes, good or bad. Finally, a held per-synapse \emph{flip-effect tag} on each
+writer-to-latch synapse, with the latch's inputs learning by their switch tag times the
+latch's credit, carried credit across long delays far better than the output's Jacobian at the
+decision, and was the best temporal design we found; it is the latch-specific relative of
+the learned links of Section~\ref{sec:links}.
+
+% ---------------------------------------------------------------------------
+\subsection{Relevance}
+\label{app:relevance}
+
+A neuron can only use credit if it can move the output. In policy gradient the direction comes
+from the reward, so a neuron needs only to know how much it moves the action, without a sign. We
+called this \emph{relevance} and looked for ways to propagate it online from the motor pools,
+where $R=1$, to the rest of the network, slowly, so that the delay of each hop barely biases it.
+
+\paragraph{Propagated relevance.} The first form propagates a weighted sum,
+$R_j=\sum_k|w_{kj}|\,\psi_k\,R_k$, one hop per step. With recurrent loops within layers this sum
+diverges. A bounded form takes each neuron's relevance as the slow root mean square of the
+backward signal it receives,
+$R_j=\min\big(R_{\max},\sqrt{\overline{\mathrm{Back}_j^2}}/s\big)$, and scales its own backward
+sends by $R_j$, so that relevance travels upstream through the same messages. A rank form
+compares, at each spike, a neuron's relevance per spike with that of $K$ random partners,
+$\tilde R_j=2\rho_j/(\rho_j+\bar\rho_{\mathrm{partners}})\in[0,2)$.
+
+\paragraph{Pivotal spikes.} The form we kept asks, at the synapse: \emph{could my spike have
+changed yours?} At $j$'s spike each outgoing synapse checks whether the spike could flip its
+target across threshold (the target is not refractory and its threshold lies within $|w_{kj}|$ of
+its membrane) and, if so, sends the target's relevance back. Relevance is then the probability
+that a spike of $j$ reaches the output, combined over paths as a noisy-OR,
+\begin{equation}
+R_j=1-\prod_k\big(1-\mathbb 1[\text{$j$ can flip $k$}]\,R_k\big),
+\label{eq:app-pivot}
+\end{equation}
+estimated online as $R_j=1-\exp(-\tau_j/\bar z_j)$ from a slow trace $\tau_j$ of the received
+checks. It needs no surrogate and no partners, and stays bounded with loops. Under soma noise
+the yes/no check has an exact graded form, the change in $k$'s firing probability caused by $j$'s
+spike: the flip effect of Eq.~\eqref{eq:flip}.
+
+\paragraph{Using relevance.} We used relevance to scale each neuron's step size, to gate its
+backward sends, and to rewire: neurons periodically dropped their outgoing synapse to the least
+relevant target and grew one to a random new target. Rewiring gave a small gain in a toy and
+destabilised the arm's strong input prior; relevance gating of learning did not hold up on the
+device. Relevance also could not be measured by correlation with the TD error, since that mixes in
+usefulness, or by weightless path counts, which only find dead ends.
+
+\paragraph{The hop.} The same backward messages can carry credit rather than relevance: at every
+spike each incoming synapse sends its weight to its presynaptic neuron, which credits the
+eligibility of the spikes it drove. Raw spikes made a poor signal; the receiver had to centre
+what arrives on its running mean, $\mathrm{Back}_j\leftarrow\mathrm{Back}_j-\overline{\mathrm{Back}_j}$,
+equivalent to each sender subtracting its own rate, and a score form $w\,(z-p)$, zero-mean given
+the inputs, removes the Hebbian part altogether.
+
+\paragraph{A learned credit gate.} In a toy task with many actors and contexts, synapses from
+state neurons learned whether a neuron was relevant in the current context and gated which noise
+was credited, without changing the noise. A gradient statistic with a placebo channel of the
+same distribution was enough, and the gate reduced the number of trials needed by a large factor
+without bias, since it is set before the sample. Boosting the noise of relevant neurons hurt, and
+reducing it collapsed under reward noise.
+
+% ---------------------------------------------------------------------------
+\subsection{From Relevance to a Learned Jacobian}
+\label{app:to-jacobian}
+
+Relevance has no sign and says nothing about which action a neuron favours, so it cannot replace
+a vector learning signal: on the tasks where e-prop beat our rules, the difference was its
+per-neuron signed feedback, not its eligibility. The last step was to give relevance a sign and a
+direction. Signed \emph{measured links} regress a target's spikes on the sender's noise score,
+and chain into a per-neuron sensitivity towards the motor pools, delivered like direct feedback
+as $L_j=S_j\cdot(\text{pool signals})$. A toy comparison against interventions showed that the
+gain came from using the exact first hop in the current state, and that only the state-averaged
+remainder needed to be propagated. This split, the live flip effect for one hop and a slow learned
+mean for the rest, is \method{}: the learned links of Section~\ref{sec:links} hold the mean,
+regressed on the first hop, and the relays of Section~\ref{sec:relay} replace direct links to the
+outputs.
 
 \paragraph{Results of the no-feedback rule.}\label{sec:results-perturbation}
 
