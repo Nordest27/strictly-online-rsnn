@@ -827,6 +827,12 @@ four-layer ones (Figure~\ref{fig:ladder}). Absolute scores depend on this networ
 tuning; the claims rest on the controlled comparisons. The weighting of composed objectives is set by hand. The firing rates of
 lower layers drift with some sources. All results are from one task family; a second
 task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
+The rule also needs bidirectional synapses: every synapse sends a graded value,
+$\Delta_{kj}C_k$, back to its presynaptic neuron at every step. On hardware or circuits that
+route events forward only, each synapse would need a separate feedback connection carrying a
+copy of its weight and its target's margin, which reintroduces the weight transport the rule
+otherwise avoids; we have not built or tested such a variant, nor measured the cost of the
+backward traffic on event-driven hardware.
 
 \paragraph{Future work: relays for many-dimensional credit.} Positive relays give every deep
 neuron the same $K$ fixed projections, enough for the low-rank credit of our tasks but not for
