@@ -304,7 +304,8 @@ population ($k_4$) or to the population above, computes the flip effect $\Delta_
 weight and $k$'s margin, and carries $\Delta_{kj}C_k$ back (dashed); their sum $\mathrm{Back}_j$ is $j$'s live first hop of credit and its e-prop
 learning signal. Feedback links (dotted) from the sources, or with relays from carriers
 of the layer above, form $j$'s own learned estimate $C_j$, regressed on $\mathrm{Back}_j$
-by NLMS; $C_j$ is what $j$ sends to the layer below. No weight is copied.}
+by NLMS; $C_j$ is what $j$ sends to the layer below. The forward weight enters the backward
+value only at its own synapse; no separate pathway holds a copy of it.}
 \label{fig:method}
 \end{figure*}
 
@@ -334,8 +335,11 @@ escape-noise derivative used in likelihood-based spike learning \citep{Pfister20
 in smoothed form, in surrogate gradients \citep{Neftci2019Surrogate,Gygax2025SurrogateTheory}.
 What we add is how it is used: as the first hop of a learned, bootstrapped credit. Every quantity in
 Eq.~\eqref{eq:flip} is available at the synapse $j\to k$: its weight, the presynaptic spike,
-and the postsynaptic margin and noise amplitude. No weight is copied anywhere: the
-backward value is sent over the same synapse, by the same synaptic machinery.
+and the postsynaptic margin and noise amplitude. The backward value does use the forward weight
+$w_{kj}$, but at the synapse that holds it: $\Delta_{kj}C_k$ is sent back over that same
+synapse, so no separate backward pathway needs a copy of the weight. What replaces weight
+transport is the assumption that a synapse can signal back to its presynaptic neuron
+(Section~\ref{sec:setting}).
 
 The expectation of $\Delta_{kj}$ over the noise is the mean Jacobian of $k$'s spike with
 respect to $j$'s for one step. If every target $k$ knew its own total credit $C_k$, the
