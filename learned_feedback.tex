@@ -1303,6 +1303,117 @@ outputs.
 $3.50\pm0.29$ at $10^6$ steps against $-0.88\pm0.03$ for random e-prop (3 seeds, earlier
 pipeline); arm at 8L. Where its credit stops.}
 
+\section{Memory}
+\label{app:memory}
+A version of Snake that needs memory would have made a stronger case for credit across time
+than the tasks of the main text. We did not reach it: no network we trained remembered well
+enough to beat a memoryless policy on that task. This appendix records what we built, the
+failure modes we found and the credit designs that worked in toy tasks, as directions rather
+than results.
+
+\paragraph{Tasks.} The \emph{delayed cue} task shows a cue (one of two input channels flashes)
+on the first move, then $D$ moves of background noise, and rewards the action that matches the
+cue at the end. In the \emph{temporal XOR} variant two cues are shown on two input channels and the
+answer is their exclusive or; the channels are presence-coded (a flash or nothing) and cover the
+whole input field, so no spatial prior separates them. The \emph{Snake memory} task shrinks the
+view to radius 3 on a $5\times5$ board, so that an apple that leaves the view must be
+remembered. Its scale is set by four reference policies (Table~\ref{tab:mem-snake}): a policy
+that never dies scores well above a uniformly random one, so a learner must beat the
+memoryless greedy policy, not the random one, before it can be said to use memory.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Reference policies on the Snake memory task ($5\times5$ board, view radius 3; apples
+per episode).}
+\label{tab:mem-snake}
+\begin{tabular}{lc}
+\toprule
+policy & score\\
+\midrule
+uniformly random & $-0.80$\\
+random, never dies & $1.42$\\
+memoryless greedy & $3.29$\\
+perfect memory & $11.69$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Memory modules.} Plain ALIF layers fall silent during the delay. The memory module
+$M$ is a population of \emph{latch} neurons, which switch on above a threshold and hold through a
+self-excitation of gain $\kappa$ until inhibition switches them off, with lateral connections
+that excite near neighbours and inhibit farther ones (a Mexican-hat profile), so that a cue
+leaves a localised, self-sustained pattern. A stream layer reads the input and $M$, and the
+policy reads the stream layer. A variant used plateau neurons, ALIF neurons with a long plateau
+current after a burst. Before training, $M$ already makes the cue and its conjunctions
+decodable for a few moves; the conjunction fades faster than the cues themselves, so the
+learning problem is to make the right state latch, not to construct it.
+
+\paragraph{Failure modes.} Several apparent successes were artefacts, and several failures had
+causes outside the credit.
+\begin{itemize}
+\item \emph{Readout residue.} The policy readout is a leaky integrator. A pool that fired at the
+cue decays by many orders of magnitude over the delay but still exceeds the other pool at the
+decision, so a network without any memory solved the task. Decisions need a floor below which
+a readout counts as silent.
+\item \emph{Hold collapse.} Writing the cue into $M$ always worked; holding it did not. Input
+weights onto $M$ grew without limit, until background noise switched on latches that held
+whatever the cue, and the cue-specific ones went silent. Holding each neuron's total input
+weight at its initial value (a per-neuron input bound) kept the hold in every run, and only a
+narrow range of $\kappa$ near $0.8$ latched selectively; below it nothing latched and above it
+cue-independent latches filled $M$.
+\item \emph{Action bias.} With a cue that was decodable in $M$ and in the stream layer, the policy
+still drifted to one action: the policy gradient has no restoring force on the cue-independent
+part of the logits when both actions are equally good on average. Centring the logits on their
+running mean fixed it.
+\item \emph{Reproducibility.} Some task generators and initialisers were not seeded, and GPU
+runs are not deterministic, so single runs were single trajectories; several early effects did
+not survive repetition with paired seeds and shuffled-reward controls.
+\end{itemize}
+
+\paragraph{Credit for memory.} The latch rules of Appendix~\ref{app:spikes-as-actions} (the
+switch and wipe traces, the latch write with a cost per write, spike write) were developed on
+these tasks. With the failure modes fixed, the rule we used at the time (the noise-credited rule
+with the drift, Appendix~\ref{app:drift}) learned the delayed cue at short delays, and a curriculum of growing delays then extended it, since once the cue is
+written and read a longer hold costs nothing; without the curriculum long delays stayed at
+chance, because the reward never correlates with $M$ at the start. Credit given only at the end
+of the delay strengthened the cue's code along the whole delay, not only at its end: the hold
+is one latched state carried by the same synapses at every move. This selects and strengthens
+a memory that already partly survives; it does not create one. In a toy latch task
+(Table~\ref{tab:mem-latch}) credit from the output's Jacobian at the decision was at chance, a
+held flip-effect tag on each writer-to-latch synapse carried credit across the delay, and
+letting the latch's own inputs learn by their switch tag times the latch's credit helped most,
+including with distractor bursts throughout the trial. The state-averaged credit $C$ alone gave
+no memory where the latch's effect depends on context (its mean effect is then near zero), which
+is the toy version of the main text's reason for the live first hop.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Toy latch task: accuracy by hold length $D$ (8 seeds; chance 0.5).}
+\label{tab:mem-latch}
+\begin{tabular}{lccc}
+\toprule
+credit & $D=20$ & $D=40$ & $D=80$\\
+\midrule
+output Jacobian at the decision & 0.56 & 0.51 & 0.50\\
+held flip-effect tag & 0.89 & 0.74 & 0.58\\
+tag, latch inputs learning & 0.96 & 0.87 & 0.69\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Snake memory.} On Snake the plateau module with the held tag beat the other
+designs we tried, but scored between the uniformly random policy and the random policy that never
+dies, below the memoryless greedy one (Table~\ref{tab:mem-snake}), so it shows no use of
+memory. The gaps from the toy are the ones the toy controlled away: the latch's flip effect on
+the device is at the level of spikes rather than of the switch, $C$ is learned rather than
+exact, and the policy pools that read the memory were frozen.
+
+\paragraph{Outlook.} What failed was keeping and selecting memories, not writing them.
+Memory held in synaptic state rather than in persistent activity, such as short-term
+facilitation, would not need to keep firing to keep the memory, and its credit can be carried
+by a second eligibility trace \citep{Diaz2026STPxEprop}; with the rule of the main text, the
+neuron's own outgoing credit would supply the factor that trace needs.
+
 \section{Architecture}
 \label{app:arch}
 Table~\ref{tab:arch} lists the Snake networks. Every hidden layer is the same excitatory--inhibitory
