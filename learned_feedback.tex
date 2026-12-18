@@ -261,7 +261,10 @@ $^\dagger$ with no readout weight to mirror, the feedback learns the correlation
 neuron's activity with the errors.
 $^\|$ it does not read the forward weight, so the backward value can travel over a separate
 connection from $k$ to $j$ that uses only its own two neurons; our simulation sends it over the
-forward synapse, which computes the same quantity (Section~\ref{sec:flip}).
+forward synapse, which computes the same quantity (Section~\ref{sec:flip}). That connection needs
+one link for each forward synapse, that is, the forward pairs but not their weights: hardware
+can copy the wiring, and a biological synapse could carry the value on a second channel, or
+the links could be selected by keeping those whose $\hat w_{kj}$ is reliably nonzero.
 \end{table*}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
@@ -843,7 +846,8 @@ $\Delta_{kj}C_k$, back to its presynaptic neuron at every step. On hardware or c
 route events forward only, each synapse would need a separate feedback connection carrying its
 target's margin. That connection need not copy the forward weight: the learned estimate
 $\hat w_{kj}$ (Section~\ref{sec:flip}) uses only quantities of its two neurons and performs like
-the true weight. We have not built the separate connection itself, nor measured the cost of the
+the true weight. We have built the separate connection only in simulation, on the forward pairs, where it
+computes the same values as the forward synapse; we have not measured the cost of the
 backward traffic on event-driven hardware.
 
 \paragraph{Future work: relays for many-dimensional credit.} Positive relays give every deep
