@@ -354,6 +354,13 @@ The weight itself can also be learned rather than read: a per-synapse estimate $
 fitted online by regressing the target's synaptic input on the source's spike residual
 $z_j-p_j$, can stand in for $w_{kj}$ in Eq.~\eqref{eq:flip}. With it, the rule learns the task as
 well as with the true weight, both with every layer plastic and with the top layer frozen.
+The regression learns the one-step effect of $j$ on $k$, which is zero when no forward synapse
+joins them, so the backward links must sit on the forward pairs. Our attempts to generalise
+the neighbours did not work. In a toy network, backward links drawn independently from the
+same locality prior as the forward synapses lost alignment with the true credit layer by layer,
+and a trace of the residual, which lets such a link learn $j$'s effect on $k$ over several
+steps, added little, because those indirect effects are weak. Only selecting the links back
+onto the forward pairs recovered the alignment.
 
 The expectation of $\Delta_{kj}$ over the noise is the mean Jacobian of $k$'s spike with
 respect to $j$'s for one step. If every target $k$ knew its own total credit $C_k$, the
