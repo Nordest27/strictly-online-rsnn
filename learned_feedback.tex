@@ -246,7 +246,7 @@ e-prop, random; RFLO & yes & yes & yes & $O(S)$ & $O(S)$ & random projection\\
 e-prop, adaptive & yes & yes & yes & $O(S)$ & $O(S)$ & correlational$^\dagger$\\
 Node perturbation & yes & yes & yes & $O(S)$ & $O(S)$ & scalar, variance $\propto n$\\
 \textbf{\Method{}} & yes & partly & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
-\quad with learned $\hat w_{kj}$ & yes & partly$^\|$ & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
+\quad with learned $\hat w_{kj}$ & yes & yes$^\|$ & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
 \bottomrule
 \end{tabular}
 
@@ -259,9 +259,9 @@ $^\P$ in recurrent networks it runs inside BPTT; its online recurrent form is e-
 feedback, or RFLO \citep{murray2019local}.
 $^\dagger$ with no readout weight to mirror, the feedback learns the correlation of the
 neuron's activity with the errors.
-$^\|$ simulated, like \method{}, with messages back over the same synapse; since it does not read
-the forward weight, a separate backward connection per synapse could carry it instead, which we
-have not built (Section~\ref{sec:flip}).
+$^\|$ it does not read the forward weight, so the backward value can travel over a separate
+connection from $k$ to $j$ that uses only its own two neurons; our simulation sends it over the
+forward synapse, which computes the same quantity (Section~\ref{sec:flip}).
 \end{table*}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
