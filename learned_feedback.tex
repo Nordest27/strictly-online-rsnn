@@ -357,8 +357,9 @@ well as with the true weight, both with every layer plastic and with the top lay
 The regression learns the one-step effect of $j$ on $k$, which is zero when no forward synapse
 joins them, so our backward links sit on the forward pairs. When we tried to use neighbours
 beyond one hop (backward links that do not sit on a forward synapse, with a trace of the residual
-so that they learn $j$'s effect on $k$ over several steps), we did not succeed; whether such
-links can carry useful credit is open.
+so that they learn $j$'s effect on $k$ over several steps), we did not find a general way to
+extract useful credit from them in this setting, although the multi-step Jacobian they would
+estimate carries more than the one-step effects we use.
 
 The expectation of $\Delta_{kj}$ over the noise is the mean Jacobian of $k$'s spike with
 respect to $j$'s for one step. If every target $k$ knew its own total credit $C_k$, the
