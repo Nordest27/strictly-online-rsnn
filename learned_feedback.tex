@@ -242,7 +242,7 @@ Feedback alignment & feedforward only$^\P$ & yes & no (all layers per step) & $O
 e-prop, random; RFLO & yes & yes & yes & $O(S)$ & $O(S)$ & random projection\\
 e-prop, adaptive & yes & yes & yes & $O(S)$ & $O(S)$ & correlational$^\dagger$\\
 Node perturbation & yes & yes & yes & $O(S)$ & $O(S)$ & scalar, variance $\propto n$\\
-\textbf{\Method{}} & yes & yes & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
+\textbf{\Method{}} & yes & yes$^\|$ & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
 \bottomrule
 \end{tabular}
 
@@ -255,6 +255,8 @@ $^\P$ in recurrent networks it runs inside BPTT; its online recurrent form is e-
 feedback, or RFLO \citep{murray2019local}.
 $^\dagger$ with no readout weight to mirror, the feedback learns the correlation of the
 neuron's activity with the errors.
+$^\|$ the backward value is sent over the synapse that holds the forward weight; a variant that
+learns the backward weight instead of reading it performs alike (Section~\ref{sec:flip}).
 \end{table*}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
@@ -340,6 +342,10 @@ $w_{kj}$, but at the synapse that holds it: $\Delta_{kj}C_k$ is sent back over t
 synapse, so no separate backward pathway needs a copy of the weight. What replaces weight
 transport is the assumption that a synapse can signal back to its presynaptic neuron
 (Section~\ref{sec:setting}).
+The weight itself can also be learned rather than read: a per-synapse estimate $\hat w_{kj}$,
+fitted online by regressing the target's synaptic input on the source's spike residual
+$z_j-p_j$, can stand in for $w_{kj}$ in Eq.~\eqref{eq:flip}. With it, the rule learns the task as
+well as with the true weight, both with every layer plastic and with the top layer frozen.
 
 The expectation of $\Delta_{kj}$ over the noise is the mean Jacobian of $k$'s spike with
 respect to $j$'s for one step. If every target $k$ knew its own total credit $C_k$, the
@@ -829,9 +835,10 @@ lower layers drift with some sources. All results are from one task family; a se
 task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
 The rule also needs bidirectional synapses: every synapse sends a graded value,
 $\Delta_{kj}C_k$, back to its presynaptic neuron at every step. On hardware or circuits that
-route events forward only, each synapse would need a separate feedback connection carrying a
-copy of its weight and its target's margin, which reintroduces the weight transport the rule
-otherwise avoids; we have not built or tested such a variant, nor measured the cost of the
+route events forward only, each synapse would need a separate feedback connection carrying its
+target's margin. That connection need not copy the forward weight: the learned estimate
+$\hat w_{kj}$ (Section~\ref{sec:flip}) uses only quantities of its two neurons and performs like
+the true weight. We have not built the separate connection itself, nor measured the cost of the
 backward traffic on event-driven hardware.
 
 \paragraph{Future work: relays for many-dimensional credit.} Positive relays give every deep
