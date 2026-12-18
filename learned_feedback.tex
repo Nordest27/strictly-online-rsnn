@@ -106,7 +106,8 @@ feedback or feedback that mirrors the readout, and so carries only the \emph{par
 derivative of the loss with respect to each neuron: credit earned through other neurons is
 dropped, and a neuron with no synapse onto an output receives a random or merely correlational
 signal. We show
-that the missing credit can be learned online, with every update local in space and time.
+that the missing credit can be learned online, with every update local in time and, given
+synapses that can signal back to their presynaptic neuron, in space.
 Neuronal noise makes the causal effect of a spike well defined: the \emph{flip effect},
 the change in a target's firing probability caused by a presynaptic spike, is computed by
 every synapse from its weight and its target's membrane state, and sent back over the
@@ -162,7 +163,7 @@ outputs are populations of spiking neurons rather than a linear readout, this is
 neurons.
 
 This paper shows that the total derivative \emph{can} be estimated online, from quantities
-local in space and time, and that the estimate carries credit through
+local in time and (with bidirectional synapses) in space, and that the estimate carries credit through
 several layers of a recurrent spiking network. The construction starts from a known fact:
 in a network of stochastic neurons the causal effect of a spike on its target is a
 well-defined, local quantity \citep{Pfister2006,Titsias2015LocalExpectation}. Whether a spike of $j$ changes $k$'s firing probability, and
@@ -203,13 +204,14 @@ A learner is \emph{strictly online} if (i) it sees a single stream of experience
 replay buffer, stored trajectory or parallel copies; (ii) every parameter's update is
 available at every timestep (it may be applied at once or accumulated as running state and
 applied later), from quantities local to the parameter in space (its synapse, its two
-neurons, globally broadcast scalars, and messages sent back over the same synapse) and in
+neurons and globally broadcast scalars; we call a rule \emph{partly} local in space if it also
+needs messages sent back over the same synapse, that is, bidirectional synapses) and in
 time (state carried forward, never a quantity of the future or a stored past, and no signal
 crossing more than one synapse per step); (iii) the network state is never reset: membrane potentials, adaptation and optimiser
 state carry over from one episode to the next; and (iv) memory per parameter is
 constant in time. Spatial locality alone does not separate a learning rule from
 backpropagation: if a synapse may send a message back to its presynaptic neuron, as ours does,
-one backward hop of backpropagation is just as local, since each synapse can compute its own
+one backward hop of backpropagation is just as (partly) local, since each synapse can compute its own
 term $w_{kj}\psi_k\delta_k$ from its own weight. What excludes backpropagation is time: it reads
 a stored past, and its backward sweep crosses many synapses within one step. Table~\ref{tab:setting} lists which credit-assignment methods satisfy
 these constraints, what they cost, and what credit they deliver to a neuron far from the
@@ -220,7 +222,8 @@ whereas the local rules, \method{} among them, scale with the number of synapses
 \begin{table*}[t]
 \centering\small
 \caption{Credit-assignment methods under the strictly online constraints. \emph{Local in
-space}: the synapse, its two neurons, broadcast scalars and messages back over the same synapse.
+space}: the synapse, its two neurons and broadcast scalars; \emph{partly}: also messages back over
+the same synapse (bidirectional synapses).
 \emph{Local in time}: no stored past, and no signal crosses more than one synapse per step.
 Costs per step for $n$ neurons, $S\le n^2$ synapses (in sparse networks $S\approx n\times$fan-in;
 local rules scale with $S$, as \citet{eprop2020} note), $r$ links per neuron, trajectory length
@@ -232,17 +235,18 @@ receives.}
 \toprule
 Method & online & local in space & local in time & memory & time per step & deep credit\\
 \midrule
-BPTT & no & yes & no (stored past) & $O(S+nT)$ & $O(ST)^\S$ & exact\\
-Truncated BPTT & yes & yes & no (stored past) & $O(S+nK)$ & $O(SK)$ & exact for $K$ steps\\
+BPTT & no & partly & no (stored past) & $O(S+nT)$ & $O(ST)^\S$ & exact\\
+Truncated BPTT & yes & partly & no (stored past) & $O(S+nK)$ & $O(SK)$ & exact for $K$ steps\\
 RTRL & yes & no (all sensitivities) & yes & $O(nS)$ & $O(n^2S)$ & exact\\
 UORO & yes & no (global projections) & yes & $O(S)$ & $O(S)$ & noisy unbiased estimate\\
-OSTL & yes & yes & no (all layers per step) & $O(S)^\ddagger$ & $O(S)^\ddagger$ & exact$^\ddagger$\\
+OSTL & yes & partly & no (all layers per step) & $O(S)^\ddagger$ & $O(S)^\ddagger$ & exact$^\ddagger$\\
 Synthetic gradients & yes & no (layer-wide model) & yes & $O(S+n^2)$ & $O(S+n^2)$ & learned\\
 Feedback alignment & feedforward only$^\P$ & yes & no (all layers per step) & $O(S)$ & $O(S)$ & random\\
 e-prop, random; RFLO & yes & yes & yes & $O(S)$ & $O(S)$ & random projection\\
 e-prop, adaptive & yes & yes & yes & $O(S)$ & $O(S)$ & correlational$^\dagger$\\
 Node perturbation & yes & yes & yes & $O(S)$ & $O(S)$ & scalar, variance $\propto n$\\
-\textbf{\Method{}} & yes & yes$^\|$ & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
+\textbf{\Method{}} & yes & partly & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
+\quad with learned $\hat w_{kj}$ & yes & partly$^\|$ & yes & $O(S+nr)$ & $O(S+nr)$ & learned mean Jacobian\\
 \bottomrule
 \end{tabular}
 
@@ -255,8 +259,9 @@ $^\P$ in recurrent networks it runs inside BPTT; its online recurrent form is e-
 feedback, or RFLO \citep{murray2019local}.
 $^\dagger$ with no readout weight to mirror, the feedback learns the correlation of the
 neuron's activity with the errors.
-$^\|$ the backward value is sent over the synapse that holds the forward weight; a variant that
-learns the backward weight instead of reading it performs alike (Section~\ref{sec:flip}).
+$^\|$ simulated, like \method{}, with messages back over the same synapse; since it does not read
+the forward weight, a separate backward connection per synapse could carry it instead, which we
+have not built (Section~\ref{sec:flip}).
 \end{table*}
 
 We study reinforcement learning, where the constraints bite hardest: rewards are sparse
@@ -871,8 +876,8 @@ the forward network too, which is the trade-off such studies would have to weigh
 
 Under strictly online constraints the credit a neuron earns through the rest of a recurrent
 spiking network is not lost: it can be learned, from the causal effect of each spike on its
-targets, bootstrapped, with updates local in space and time and without wires from the
-outputs. \Method{} uses it as e-prop's learning signal, moves frozen outputs through frozen
+targets, bootstrapped, with updates local in time and, given bidirectional synapses, in
+space, and without wires from the outputs. \Method{} uses it as e-prop's learning signal, moves frozen outputs through frozen
 layers, and delivers directional credit to the bottom of six-layer networks.
 
 \section*{Acknowledgements}
@@ -889,8 +894,8 @@ layers, and delivers directional credit to the bottom of six-layer networks.
 strictly online constraints (Section~\ref{sec:setting}). This appendix collects the rules and
 mechanisms we tried on the way, with their equations, in the order in which they appeared.
 Most of them learn something, several are interesting in their own right, and each failure
-pointed to the next step. Unless stated otherwise, every quantity below is local in space and
-time in the sense of Section~\ref{sec:setting}: it uses a synapse, its two neurons, broadcast
+pointed to the next step. Unless stated otherwise, every quantity below is local in time and (at
+least partly) in space in the sense of Section~\ref{sec:setting}: it uses a synapse, its two neurons, broadcast
 scalars and running statistics of them. Where a mechanism was only tested in a toy task, we
 say so.
 
