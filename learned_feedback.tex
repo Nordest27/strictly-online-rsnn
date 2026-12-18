@@ -866,6 +866,19 @@ flat spectra. Mixing them trades one regime for the other, and two local tests o
 rank failed to set the mix. How a network can adapt its feedback rank to where the credit needs
 it, with local rules, remains open.
 
+\paragraph{Future work: exact credit beyond one hop.} The rule measures the Jacobian exactly
+only across one synapse, whose state is the state of its two neurons. Beyond one hop the
+Jacobian depends on the neurons along the path, and in the forms we tried (Section~\ref{sec:flip})
+local estimates of it carried about what the learned mean $C$ already carries. One route is
+state whose effect is known without observing the path: subthreshold linear coupling,
+multiplicative gates whose other factor the receiving neuron sees, or synaptic states. Credit
+through such state is a product of known gains, so it stays exact over many hops. Related
+ideas work within a unit or a synapse: diagonal linear recurrences make exact online credit
+cheap \citep{Zucchet2023OnlineLRU}, input-dependent gating makes a network linear given its
+gates \citep{Sezener2021DendriticGated}, and short-term synaptic states can be credited by a
+second eligibility trace \citep{Diaz2026STPxEprop}. Using such state between neurons, and its
+known impulse responses to align the carriers in time, is open.
+
 \paragraph{Future work: forward-only synapses.} Our results assume synapses that can signal back
 to their presynaptic neuron (Limitations); within that assumption the rule is cheap, linear in
 the number of synapses per step. Hardware that routes events forward only needs a variant, which
