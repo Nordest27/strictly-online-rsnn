@@ -121,8 +121,8 @@ rule, or only what is plastic, changes. In a Snake task with frozen motor pools,
 \method{} moves the frozen outputs through frozen hidden layers, while e-prop stays at
 the level of a network whose hidden layers never learn. Task credit that reaches the
 bottom of a six-layer network does directional work there: learning beats freezing the
-bottom, and the same credit with scrambled signs does not. In a toy network where only
-the credit changes, the learned credit learns more than credit from a directly measured
+bottom, and the same credit with scrambled signs does not. On a context-switch task where
+only the credit changes, the learned credit learns more than credit from a directly measured
 mean Jacobian, and more than online truncated backpropagation through time. Any local error becomes a source on the same
 pathway; at four layers a value-error source speeds learning, though the task-only runs
 catch up given the same budget. Memory is constant in time,
@@ -403,7 +403,7 @@ the carriers $L$, never the network state, so $C_j$ can only learn the \emph{sta
 credit of $j$: how much $j$ matters on average, not in the situation at hand. Used directly
 as the learning signal, this mean credit is the same in every state, and it ignores context.
 On Snake, runs with $C_j$ as the learning signal peaked early and then declined as firing
-rates crept up, and in the memory toys it learned no better than frozen hidden layers.
+rates crept up, and in the memory tasks (Appendix~\ref{app:memory}) it learned no better than frozen hidden layers.
 We therefore never learn from $C_j$ itself. The hidden neuron's e-prop learning signal is
 $\mathrm{Back}_j=\sum_k\Delta_{kj}C_k$: the first hop is exact and live, since the flip
 effects $\Delta_{kj}$ are computed from the current margins of $j$'s actual targets, and only
@@ -428,8 +428,8 @@ layer below. A source's carrier is its own $L$; a hidden neuron's carrier is a c
 the $r$ carriers its own links read. Carriers are therefore random projections of the source
 signals, one step older per layer, and Eq.~\eqref{eq:nlms} is unchanged: $C_j$ regresses
 $\mathrm{Back}_j$ on whatever carriers $j$ reads. The links are random, not the forward
-synapses reversed: restricting them to $j$'s real targets removed the deep alignment in a
-toy (cosine with the true gradient four layers below the top near zero, against clearly
+synapses reversed: restricting them to $j$'s real targets removed the deep alignment on the
+chain benchmark (Appendix~\ref{app:tasks}; cosine with the true gradient four layers below the top near zero, against clearly
 positive with random links), because the carriers then follow the same paths as the flip
 effects and add no independent information.
 
@@ -453,19 +453,19 @@ matrices is ergodic: $S_d\cdots S_1\to\mathbf 1\pi^\top$ at the rate $\rho^d$ of
 coefficient of ergodicity, $\rho<1$ \citep{Seneta2006}. Every carrier of a channel tends to
 the same weighted mean $r^{d/2}\pi^\top L$ of the sources, and the parts that differ between
 neurons shrink like $\rho^d$. The weights $\pi$ are set by the in-degrees of the top relay
-layer and are far from uniform (in a toy the carriers' rows are close to $\pi$, and $\pi$
+layer and are far from uniform (in a small test network the carriers' rows are close to $\pi$, and $\pi$
 is far from $\mathbf 1/M$), so each channel is not the plain
 mean, which would cancel the centred pool credit, but one fixed random projection of the
 sources. With $K$ channels every deep neuron reads the same $K$ projections. That loses
 credit only if the credit has more than $K$ dimensions. The policy credit of our tasks does
 not: with $n_{\text{pool}}$ pools it lives in $n_{\text{pool}}-1$ dimensions (three for Snake),
 which $K=4$ generic projections span at any depth. The merging is also slow at the depths we
-use: in the chain toy (depth 16) the four positive carriers of a single channel still span
+use: on the chain benchmark (depth 16) the four positive carriers of a single channel still span
 most of a neuron's true credit four layers below the top, and one channel aligned as well
 as four (Table~\ref{tab:chain}).
 
 \paragraph{Channels.} Each channel gives a deep neuron one more fixed projection, so $K$
-channels give it $K$ usable directions however deep it is. In the chain toy (depth 8) the deep credit's alignment four layers below the top rises from one channel to
+channels give it $K$ usable directions however deep it is. On the chain benchmark (depth 8) the deep credit's alignment four layers below the top rises from one channel to
 two and then saturates, close to links to every output (Table~\ref{tab:chain}). Memory
 grows with $K$, not with the number of sources.
 
@@ -551,12 +551,12 @@ agent optimises (rewards then leak across games), and its numbers would be harde
 interpret. For full compliance, the reaching task
 (Section~\ref{sec:results-arm}) is continuous: it has no episodes and no resets.
 
-\subsection{A toy where only the credit changes}
+\subsection{A context-switch task where only the credit changes}
 \label{sec:results-toy}
 
-The cleanest test of a credit rule holds everything else fixed. In a toy of $L$ recurrent
-excitatory--inhibitory layers of stochastic binary units, a fixed random readout must
-produce a context-dependent output, so the hidden layers have to reshape what reaches it.
+The cleanest test of a credit rule holds everything else fixed. In the context-switch task
+(Appendix~\ref{app:tasks}), $L$ recurrent excitatory--inhibitory layers of stochastic binary
+units feed a fixed random readout that must produce a context-dependent output, so the hidden layers have to reshape what reaches it.
 Every arm uses the same network, the same update $\Delta w_{kj}\propto C_k\psi_k z_j$ and
 the same per-layer normalisation of the credit; only the direction of $C$ differs
 (Table~\ref{tab:toy}). The references are fixed random feedback (e-prop), the same live first
@@ -587,7 +587,7 @@ method, or a less noisy oracle, may well exceed \method{}), only that of everyth
 
 \begin{table}[t]
 \centering\small
-\caption{Toy (Section~\ref{sec:results-toy}): accuracy over the last 20\% of training,
+\caption{Context-switch task (Section~\ref{sec:results-toy}): accuracy over the last 20\% of training,
 mean $\pm$ s.e.\ over 4 seeds (random feedback: 6 seeds). Same network and update in every
 arm; only the credit differs. Online arms: 320k sample-steps. $^\ast$Offline, batches of 64 stored
 trials, 2.3M sample-steps (seven times more), best of three learning rates.}
@@ -747,7 +747,7 @@ as they finish, and runs still in progress are marked.}
 \paragraph{Self-prediction.} We gave every neuron of a layer a sparse lateral
 \emph{prediction dendrite}, synapses from its own layer that never drive its spikes, trained
 to predict the low-pass of one input neuron; its error is a source, and the dendrite's flip
-effects give its presynaptic neurons the exact first hop. In a sparse-task toy (the task error present on few steps) this
+effects give its presynaptic neurons the exact first hop. On the context-switch task with sparse feedback (the task error present on few steps) this
 took accuracy close to the ceiling, while a placebo target did not help. On Snake
 it hurt at every weight tried: the prediction credit was larger than the task credit, rates
 rose, and a bottom trained only to predict the input did worse than a frozen one
@@ -885,8 +885,8 @@ the number of synapses per step. Hardware that routes events forward only needs 
 we leave to studies targeting it. The natural one is a separate feedback connection from $k$ to
 $j$ that carries $\psi_kC_k$, with a weight learned by the same normalised regression as the
 feedback links: $k$'s next spike regressed on the residual of $j$'s own noise, $z_j-p_j$, which
-removes the correlation through common drive and leaves $j$'s causal effect on $k$. In toy
-networks the sign of each hop carried most of the value: with every layer plastic, learning with
+removes the correlation through common drive and leaves $j$'s causal effect on $k$. On the
+context-switch task the sign of each hop carried most of the value: with every layer plastic, learning with
 the sign alone matched the exact flip effect, while credit that had to cross layers that do not
 learn lost accuracy without the magnitude. Measuring the weights from noise worked at high firing
 rates but degraded at sparse ones. Restricting the values a weight can take would make this
@@ -919,7 +919,7 @@ mechanisms we tried on the way, with their equations, in the order in which they
 Most of them learn something, several are interesting in their own right, and each failure
 pointed to the next step. Unless stated otherwise, every quantity below is local in time and (at
 least partly) in space in the sense of Section~\ref{sec:setting}: it uses a synapse, its two neurons, broadcast
-scalars and running statistics of them. Where a mechanism was only tested in a toy task, we
+scalars and running statistics of them. Where a mechanism was only tested on a small synthetic task, we
 say so.
 
 \paragraph{Notation.} As in the main text, $z_j^t$ is the spike of neuron $j$, $V_j^t$ its
@@ -976,7 +976,7 @@ quantity, the weight derivative of the eligibility.
 \paragraph{The empirically found rule.} The rule we first used had the gate $g=\psi$ and was
 found by trying variants and keeping the one that learned. Descending on $\sum_tA^ts^t$
 descends on both terms of Eq.~\eqref{eq:app-two-terms}: the drift with a useful sign and the
-gradient against the return. It learned because the drift carried it: in a toy task the drift
+gradient against the return. It learned because the drift carried it: in a small synthetic task the drift
 alone learned as well as the full score, while the noise part contributed nothing net.
 Reversing its sign silenced the network (the drift then pushed the gated weights down), and
 removing the gate ($g=1$, so that the eligibility no longer depends on the postsynaptic
@@ -1192,7 +1192,7 @@ likely, and the others less. Because credit is sparse, $\lambda_s$ can be very l
 event-driven form needs no per-step synapse code: each neuron accumulates
 $K_j=\sum_k\lambda^k\delta_{t-k}$ since its last spike, and at a spike every incoming synapse
 collects its tag times $K_j$ and takes a lazy optimiser step. As a selection rule it gives no
-credit for creating spikes, so it needs a source of candidates: in a toy delayed-reward task the
+credit for creating spikes, so it needs a source of candidates: in a synthetic delayed-reward task the
 noise homeostat of Eq.~\eqref{eq:app-homeostat} was that generator, while rate homeostats on the
 threshold restored firing without learning.
 
@@ -1206,7 +1206,7 @@ s_{ji}^t=\frac{(z_j^t-p_j^t)\,\phi(m_j^t)}{\sigma\,p_j^t(1-p_j^t)}\,\pi_{ji}^t,
 \end{equation}
 makes \emph{not} spiking a decision too. It must use the pre-noise membrane: a smooth surrogate of
 the probability evaluated on the noisy membrane learned in the wrong direction at every
-temperature. In a toy task it beat spike-only selection and stayed sparse without a floor. A
+temperature. In a small synthetic task it beat spike-only selection and stayed sparse without a floor. A
 parameter $\kappa$ in $z-\kappa p$ interpolates between unbiased REINFORCE ($\kappa=1$) and
 pure spike selection ($\kappa=0$). This is where firing probabilities, and the soma noise of the
 main text, entered the work.
@@ -1262,7 +1262,7 @@ spike: the flip effect of Eq.~\eqref{eq:flip}.
 
 \paragraph{Using relevance.} We used relevance to scale each neuron's step size, to gate its
 backward sends, and to rewire: neurons periodically dropped their outgoing synapse to the least
-relevant target and grew one to a random new target. Rewiring gave a small gain in a toy and
+relevant target and grew one to a random new target. Rewiring gave a small gain in a small synthetic task and
 destabilised the arm's strong input prior; relevance gating of learning did not hold up on the
 device. Relevance also could not be measured by correlation with the TD error, since that mixes in
 usefulness, or by weightless path counts, which only find dead ends.
@@ -1274,7 +1274,7 @@ what arrives on its running mean, $\mathrm{Back}_j\leftarrow\mathrm{Back}_j-\ove
 equivalent to each sender subtracting its own rate, and a score form $w\,(z-p)$, zero-mean given
 the inputs, removes the Hebbian part altogether.
 
-\paragraph{A learned credit gate.} In a toy task with many actors and contexts, synapses from
+\paragraph{A learned credit gate.} In a synthetic task with many actors and contexts, synapses from
 state neurons learned whether a neuron was relevant in the current context and gated which noise
 was credited, without changing the noise. A gradient statistic with a placebo channel of the
 same distribution was enough, and the gate reduced the number of trials needed by a large factor
@@ -1290,7 +1290,7 @@ a vector learning signal: on the tasks where e-prop beat our rules, the differen
 per-neuron signed feedback, not its eligibility. The last step was to give relevance a sign and a
 direction. Signed \emph{measured links} regress a target's spikes on the sender's noise score,
 and chain into a per-neuron sensitivity towards the motor pools, delivered like direct feedback
-as $L_j=S_j\cdot(\text{pool signals})$. A toy comparison against interventions showed that the
+as $L_j=S_j\cdot(\text{pool signals})$. On the network of the context-switch task, a comparison against interventions showed that the
 gain came from using the exact first hop in the current state, and that only the state-averaged
 remainder needed to be propagated. This split, the live flip effect for one hop and a slow learned
 mean for the rest, is \method{}: the learned links of Section~\ref{sec:links} hold the mean,
@@ -1308,7 +1308,7 @@ pipeline); arm at 8L. Where its credit stops.}
 A version of Snake that needs memory would have made a stronger case for credit across time
 than the tasks of the main text. We did not reach it: no network we trained remembered well
 enough to beat a memoryless policy on that task. This appendix records what we built, the
-failure modes we found and the credit designs that worked in toy tasks, as directions rather
+failure modes we found and the credit designs that worked in small synthetic tasks, as directions rather
 than results.
 
 \paragraph{Tasks.} The \emph{delayed cue} task shows a cue (one of two input channels flashes)
@@ -1378,17 +1378,17 @@ written and read a longer hold costs nothing; without the curriculum long delays
 chance, because the reward never correlates with $M$ at the start. Credit given only at the end
 of the delay strengthened the cue's code along the whole delay, not only at its end: the hold
 is one latched state carried by the same synapses at every move. This selects and strengthens
-a memory that already partly survives; it does not create one. In a toy latch task
+a memory that already partly survives; it does not create one. In a latch task
 (Table~\ref{tab:mem-latch}) credit from the output's Jacobian at the decision was at chance, a
 held flip-effect tag on each writer-to-latch synapse carried credit across the delay, and
 letting the latch's own inputs learn by their switch tag times the latch's credit helped most,
 including with distractor bursts throughout the trial. The state-averaged credit $C$ alone gave
 no memory where the latch's effect depends on context (its mean effect is then near zero), which
-is the toy version of the main text's reason for the live first hop.
+is the latch task's version of the main text's reason for the live first hop.
 
 \begin{table}[h]
 \centering\footnotesize
-\caption{Toy latch task: accuracy by hold length $D$ (8 seeds; chance 0.5).}
+\caption{Latch task: accuracy by hold length $D$ (8 seeds; chance 0.5).}
 \label{tab:mem-latch}
 \begin{tabular}{lccc}
 \toprule
@@ -1404,7 +1404,7 @@ tag, latch inputs learning & 0.96 & 0.87 & 0.69\\
 \paragraph{Snake memory.} On Snake the plateau module with the held tag beat the other
 designs we tried, but scored between the uniformly random policy and the random policy that never
 dies, below the memoryless greedy one (Table~\ref{tab:mem-snake}), so it shows no use of
-memory. The gaps from the toy are the ones the toy controlled away: the latch's flip effect on
+memory. The gaps from the latch task are the ones it controlled away: the latch's flip effect on
 the device is at the level of spikes rather than of the switch, $C$ is learned rather than
 exact, and the policy pools that read the memory were frozen.
 
@@ -1413,6 +1413,60 @@ Memory held in synaptic state rather than in persistent activity, such as short-
 facilitation, would not need to keep firing to keep the memory, and its credit can be carried
 by a second eligibility trace \citep{Diaz2026STPxEprop}; with the rule of the main text, the
 neuron's own outgoing credit would supply the factor that trace needs.
+
+\section{Tasks}
+\label{app:tasks}
+Besides Snake and reaching, we test credit rules on small synthetic tasks in which the
+network is fixed, only the rule changes, and the true credit can be computed by
+intervention. The code is in \texttt{toys/} of the repository.
+
+\paragraph{Context-switch task} (\texttt{toys/learn\_jacobian\_toy.py}, network in
+\texttt{toys/deep\_jacobian\_toy.py}). The network has $L$ layers. Each is a toroidal sheet of
+$10\times10$ excitatory stochastic binary units with a local sheet of $5\times5$ inhibitory
+units; a unit fires with probability $\sigma(a/0.5)$ for input $a$. Each excitatory layer
+receives the layer below through a narrow Gaussian kernel, inhibits itself through its
+inhibitory sheet and has weak lateral excitation; an input sheet drives the first layer, and
+every connection has a delay of one step. The input alternates between two contexts every
+400 steps (the left or the right half of the input sheet active). A fixed random readout of
+the top layer gives two output probabilities $p$, with target $p^\ast=(0.9,0.1)$ in one
+context and $(0.1,0.9)$ in the other, and learning signal $p-p^\ast$. The readout never
+learns, so the hidden layers must reshape what reaches it. The excitatory forward and lateral
+weights are plastic, either in every layer or only in the bottom half of the layers, so that
+credit must cross frozen layers before it is used. Every rule uses the update
+$\Delta w_{kj}\propto C_k\cdot(p-p^\ast)\,\psi_k z_j$ with the credit scaled to unit size per
+layer, weights kept in $[0,w_{\max}]$, and 16 parallel streams. Accuracy is the fraction of
+steps on which the target output is the larger of the two (chance 0.5). In the
+sparse-feedback variant the learning signal reaches the network only on a random fraction of
+steps.
+
+\paragraph{Chain benchmark} (\texttt{toys/jac\_chain\_toy.py}). One recurrent population of
+layered blocks of stochastic binary units, all blocks stepping together (one layer per step),
+with outputs reading the top block. Each output has a learning signal that follows an
+autoregressive process, and parallel streams share the feedback weights. Synapses are random
+with mixed signs, confined to columns (one column per output), or columns with cross-column
+synapses. The forward weights do not learn: the benchmark measures how well each credit
+method tracks the exact credit, as the cosine per layer between the update direction it
+accumulates and the exact gradient, against a ceiling given by the cosine between the exact
+gradients of two halves of the streams. In one variant the network learns a teacher task.
+Sizes are given with each result.
+
+\paragraph{Linear relay model} (\texttt{toys/relay\_rank\_toy.py}). Linear relays without
+spikes: how much of a neuron's true credit can be fitted from its relayed carriers, as a
+function of the number of relay steps below the sources, for generic full-rank and for
+low-rank credit.
+
+\paragraph{Latch task} (\texttt{toys/learn\_latch\_src\_toy.py}, network in
+\texttt{toys/latch\_cf\_toy.py}). A binary cue drives input channels for a few steps,
+followed by a hold of $D$ steps. Stochastic binary writer units with plastic input weights
+drive latch units through fixed mixed-sign weights; a latch switches on with probability
+$\sigma((a-\theta_{\mathrm{on}})/\nu)$, off with probability $\sigma((-a-\theta_{\mathrm{off}})/\nu)$ (noise scale $\nu$),
+and otherwise holds. A fixed readout of the latches at the end of the hold must report the cue,
+and its learning signal exists only then. Accuracy is the fraction of trials with the correct
+report (chance 0.5); in one variant distractor bursts arrive throughout the trial. It is the
+latch task of Appendix~\ref{app:memory}.
+
+The appendix on the road to the rule also mentions one-off synthetic tests (delayed reward,
+many actors and contexts); they are reported only as directions.
 
 \section{Architecture}
 \label{app:arch}
@@ -1478,7 +1532,7 @@ Training & batch 1, update every step; until 20{,}000 games and $8\cdot10^6$ ste
 
 \section{Relay Variants}
 \label{app:relays}
-These variants were tested in toys and are left for future work (Section~\ref{sec:discussion}).
+These variants were tested on the chain benchmark and the linear relay model (Appendix~\ref{app:tasks}) and are left for future work (Section~\ref{sec:discussion}).
 
 \paragraph{Signed relays keep a rank-$Kr$ projection.} Give every relay link a fixed random
 sign, $A_{im}=\pm1/\sqrt r$ on its $r$ links. Then $\mathbb E[A_{im}A_{jm'}]=\delta_{ij}\delta_{mm'}/r$,
@@ -1498,7 +1552,7 @@ normalisation.
 
 Signed relays are therefore the choice when the credit has many dimensions (many
 objectives, or many independent outputs). With pooled credit they learn worse, although
-they can represent more of it. In the chain toy (64 outputs in four pools, depth 16) the true
+they can represent more of it. On the chain benchmark (64 outputs in four pools, depth 16) the true
 time-averaged credit four layers below the top has only a few effective dimensions, and a
 neuron's four signed carriers span it slightly better than positive ones; yet the learned
 credit aligned clearly worse (Table~\ref{tab:chain}). Part of the gap is speed: the NLMS step
@@ -1510,7 +1564,7 @@ between the two.
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{Spiking chain toy (\texttt{toys/jac\_chain\_toy.py}): cosine between the learned
+\caption{Chain benchmark (Appendix~\ref{app:tasks}): cosine between the learned
 credit and the exact credit four layers below the top, 3 seeds. Each block is one controlled
 comparison; settings differ between blocks. $^\ast$With random multiplicative gates on the
 feedback links, which the networks of Section~\ref{sec:results} do not use.}
@@ -1575,9 +1629,9 @@ than two positive channels four layers below the top (Table~\ref{tab:chain}).
 directions. With Hebbian relay weights (Oja's rule on a neuron's own linked carriers, and
 Sanger's competition across its channels) every deep neuron receives the top principal
 directions of the source signals, a subspace iteration over depth. On low-rank credit with
-noise this was the best design in a linear toy, ahead of signed and positive relays even at
+noise this was the best design in the linear relay model, ahead of signed and positive relays even at
 32 relay steps, and the worst on flat, high-rank credit, where the learned directions
-collapse. In the spiking-network chain toy with pooled credit, Hebbian weights did not
+collapse. On the chain benchmark with pooled credit, Hebbian weights did not
 improve on positive relays (Table~\ref{tab:chain}): for low-rank credit the positive relays'
 fixed projections already suffice.
 
@@ -1624,7 +1678,7 @@ without resets & 3.74 & 3.91 & 7.03 & 7.33 & 7.90 & 31.9k \\
 Why regress $C$ at all, instead of letting each layer pass its backward value one hop further
 every step ($\mathrm{Back}$ computed from the next layer's $\mathrm{Back}$, not from its
 learned $C$)? Passed this way the signal is backpropagation with a delay of one hop per two
-simulation steps. We tested it in the spiking chain toy (\texttt{toys/jac\_chain\_toy.py}:
+simulation steps. We tested it on the chain benchmark (Appendix~\ref{app:tasks}:
 32 neurons per layer, 16 layers, 8 outputs, a teacher task, inputs held for 30 steps; 4
 seeds). The measure is the cosine between each neuron's accumulated credit and the exact
 one; the top layer reaches the same practical maximum of this measure in every arm.
@@ -1645,7 +1699,7 @@ magnitude of power per layer, stable over training and without explosion, and it
 far less than \method{} over the same games.
 
 \paragraph{Looking for a ceiling.} We did not find a method that learns these settings
-reliably better than \method{}. In the toy where only the credit changes
+reliably better than \method{}. On the context-switch task, where only the credit changes
 (Table~\ref{tab:toy}), online backpropagation through the current state and truncated
 backpropagation through time over the stored flip effects learn less, with every layer plastic
 or only the bottom half; offline batched backpropagation through time needs several times
