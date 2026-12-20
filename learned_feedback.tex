@@ -824,6 +824,20 @@ estimates that are each wrong at first improve one another, as in TD learning. A
 architecture must let the true Jacobian survive depth: no learned estimate can carry credit
 that the network itself does not transmit.
 
+\paragraph{The first hop as a general device.} The pattern is that of TD learning in general:
+one exact step in the current state, followed by a slow learned estimate of everything beyond
+it, with the estimate trained on that combination. TD takes one observed transition and
+bootstraps the value of the rest; \method{} takes one exact flip effect and bootstraps the mean
+Jacobian of the rest. The first hop is therefore not tied to our feedback links. Added to fixed
+random feedback in the update alone (e-prop with a first hop), it helped with every layer
+plastic at four layers but not at eight, nor across frozen layers, on the context-switch task
+(Appendix~\ref{app:tasks}): it adds state detail but cannot correct a fixed direction. Its
+larger role is as a target. Links that only transport signals carry no causal information of
+their own; without a local one-step measurement, that information has to come from correlating
+each neuron's noise with the outcome, which in our experience is slower and noisier. The first
+hop could give any slowly learned credit estimate, such as feedback learned from perturbations
+\citep{Lansdell2023}, a one-step target in its place, as a TD error does for a value.
+
 \paragraph{Transmission timing.} The rule learns an average, not a replay of the forward pass:
 $C_j$ is regressed on $\mathrm{Back}_j$ over many steps, conditioned only on the carriers.
 Timing enters only through how $\mathrm{Back}_j$ and $C_j$ are lined up, so we expect the rule to
