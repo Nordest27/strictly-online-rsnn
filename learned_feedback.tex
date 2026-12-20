@@ -836,7 +836,8 @@ larger role is as a target. Links that only transport signals carry no causal in
 their own; without a local one-step measurement, that information has to come from correlating
 each neuron's noise with the outcome, which in our experience is slower and noisier. The first
 hop could give any slowly learned credit estimate, such as feedback learned from perturbations
-\citep{Lansdell2023}, a one-step target in its place, as a TD error does for a value.
+\citep{Lansdell2023}, a one-step target in its place, as a TD error does for a value. Appendix~\ref{app:bellman} writes the rule as a Bellman equation
+along synapses and measures what one hop into the mean loses.
 
 \paragraph{Transmission timing.} The rule learns an average, not a replay of the forward pass:
 $C_j$ is regressed on $\mathrm{Back}_j$ over many steps, conditioned only on the carriers.
@@ -1427,6 +1428,104 @@ Memory held in synaptic state rather than in persistent activity, such as short-
 facilitation, would not need to keep firing to keep the memory, and its credit can be carried
 by a second eligibility trace \citep{Diaz2026STPxEprop}; with the rule of the main text, the
 neuron's own outgoing credit would supply the factor that trace needs.
+
+\section{A Bellman View of the Credit}
+\label{app:bellman}
+This appendix writes the rule as policy evaluation and checks the resulting quantities on the
+context-switch network (Appendix~\ref{app:tasks}; \texttt{toys/bellman\_bias\_toy.py}).
+
+\paragraph{The chain rule is a Bellman equation.} Let $G_j(t)$ be the first-order total effect of
+neuron $j$'s spike at $t$ on the outputs, summed over all later steps, and $e^{\mathrm{out}}_j(t)$
+its direct effect on the readout. One step of the chain rule gives
+\begin{equation}
+G_j(t)=e^{\mathrm{out}}_j(t)+\sum_k\Delta_{kj}(t)\,G_k(t+1),
+\label{eq:bellman}
+\end{equation}
+a Bellman equation along synapses: the readout effect plays the role of the reward, the flip
+effect that of the transition, and $G$ that of the return. The rule replaces $G_k(t+1)$ by the
+learned $C_k$, a function of the features $\phi$ the links see (the carriers), and regresses
+$C_j$ on $\mathrm{Back}_j(t)=e^{\mathrm{out}}_j(t)+\sum_k\Delta_{kj}(t)C_k$. Its fixed point
+is the projected Bellman equation of TD learning with function approximation
+\citep{Tsitsiklis1997TD}, $C=\Pi_\phi\,\mathcal T C$, with $\mathcal T$ one exact hop and
+$\Pi_\phi$ the projection on functions of $\phi$. With features that carry no state, the fixed
+point is the state-averaged chain, $C^\ast=\bar e^{\mathrm{out}}+\mathbb E[\Delta]^\top C^\ast$.
+The shrinking of the flip effects per hop plays the role of the discount.
+
+\paragraph{What one hop into the mean loses.} With the true mean $\bar J_k=\mathbb E[G_k]$ in
+place of $C_k$, the error of one hop is
+\begin{equation}
+\mathbb E[G_j]-\mathbb E[\mathrm{Back}_j]=\sum_k\mathrm{Cov}\bigl(\Delta_{kj}(t),\,G_k(t+1)\bigr),
+\qquad
+\bigl|\mathrm{Cov}(\Delta_{kj},G_k)\bigr|\le\mathrm{sd}(\Delta_{kj})\,\mathrm{sd}(G_k).
+\label{eq:bellman-bias}
+\end{equation}
+The error vanishes when either the hop does not vary with the state or the target's effect
+does not; the first hop is kept exact, so only the part of the targets' effect that the
+features cannot predict and that co-varies with the current hop is lost.
+
+\paragraph{Three ways credit can be wrong.} For the weight update, write the true credit as
+$J=\bar J+(J-\bar J)$; with $X$ the eligibility times the error,
+$\mathbb E[XJ]=\mathbb E[X\bar J]+\mathbb E[X(J-\bar J)]$, and a state-averaged credit keeps
+only the first term. The lost term is noise when it is uncorrelated with $X$ (it slows
+learning: the progress per step of a direction with cosine $c$ to the gradient scales as
+$c^2$), bias when it is consistent (learning stops where the mean update vanishes, not where
+the gradient does), and cancellation when the sign of a neuron's effect reverses between
+situations, so that $\bar J\approx0$ and averaging leaves no signal at all for that component.
+
+\paragraph{The information a neuron can use.} A neuron's update is its eligibility, which
+depends only on its own inputs and state, times its credit. Hence
+$\mathbb E[e_j J_j]=\mathbb E\bigl[e_j\,\mathbb E[J_j\mid\mathcal F_j]\bigr]$, with
+$\mathcal F_j$ the neuron's local information: credit the neuron cannot predict from what it
+sees drops out of its gradient exactly, whatever the delay. The best credit for $j$ is
+therefore its effect conditioned on its own local information. The state-averaged $C$ is the
+crudest such projection; the first hop adds what $j$ does not see itself, its targets'
+current state. Conditioning on slow features of a neuron's own inputs is the graded step in
+between; a sign that flips with a variable faster than the delay can only be recovered
+retrospectively, by traces.
+
+\paragraph{Two nested evaluation problems.} The task is learned by an actor--critic; inside it,
+every neuron solves a second evaluation problem with the same structure, estimating its own
+effect on the outputs by bootstrapping, as a critic estimates the return. This inner problem
+has no reward of its own: its anchor is the readout's flip effect, and its target is the
+network's sensitivity, not a value. The weight update then uses the evaluation, as the
+policy update uses the critic.
+
+\paragraph{Measured.} Table~\ref{tab:bellman} gives these quantities on the context-switch
+network with the weights fixed. Per pair, the covariance in Eq.~\eqref{eq:bellman-bias} is a
+few percent of its bound, but summed over a neuron's targets it is comparable to the deep
+mean itself, which is small because state-specific effects largely cancel in it. The fixed
+point $C^\ast$ still aligns with the true mean, and the update at the fixed point, which pairs
+the current eligibility and error with the hop into $C^\ast$, aligns with the true gradient
+well above random feedback, and somewhat above the mean alone. The bottom layer, driven by
+the input, is an exception we do not understand: there $C^\ast$ points against the true mean.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Bellman view on the context-switch network (weights fixed, 4 seeds, 8000 steps $\times$
+16 streams): cosine with the true gradient of each layer's forward weights, for credit at the
+fixed point (hop into $C^\ast$), the mean $C^\ast$ alone, and random feedback; and
+$\cos(C^\ast,\bar J)$. Mean over seeds (s.e.\ $\le 0.09$). The true gradient is well
+estimated (split-half cosine $\ge0.94$) except in the bottom layer at $L=8$ ($0.27$).}
+\label{tab:bellman}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+$L=4$, layer & 1 & 2 & 3 & 4 \\
+\midrule
+hop into $C^\ast$ & 0.25 & 0.77 & 0.92 & 1.00 \\
+mean $C^\ast$ alone & 0.30 & 0.75 & 0.90 & 0.94 \\
+random feedback & $-0.02$ & $-0.02$ & 0.03 & 0.08 \\
+$\cos(C^\ast,\bar J)$ & $-0.40$ & 0.91 & 0.96 & 1.00 \\
+\midrule
+$L=8$, layer & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\midrule
+hop into $C^\ast$ & 0.06 & 0.59 & 0.71 & 0.77 & 0.86 & 0.70 & 0.94 & 1.00 \\
+mean $C^\ast$ alone & 0.18 & 0.53 & 0.64 & 0.71 & 0.80 & 0.70 & 0.94 & 0.95 \\
+random feedback & $-0.02$ & $-0.03$ & 0.00 & $-0.01$ & $-0.03$ & $-0.07$ & $-0.10$ & $-0.09$ \\
+$\cos(C^\ast,\bar J)$ & $-0.65$ & 0.78 & 0.84 & 0.84 & 0.84 & 0.89 & 0.95 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Tasks}
 \label{app:tasks}
