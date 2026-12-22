@@ -504,7 +504,8 @@ With AdaBelief \citep{zhuang2020adabelief} the
 update is $m/(\sqrt{s}+\epsilon)$; with the default $\epsilon=10^{-8}$ the denominator was
 set by $\epsilon$, not by the gradient, and the deep layers barely moved. Setting
 $\epsilon=10^{-30}$ on the plastic hidden layers improved eight-layer top-frozen
-performance (Table~\ref{tab:depth}). The fix changes no rule; it lets the optimiser
+performance in our hand-set runs, and the tuned search later chose $\epsilon$ of the same order for
+\method{} in two of its three settings (Table~\ref{tab:hparams}). The fix changes no rule; it lets the optimiser
 normalise each weight's update by its own gradient scale.
 
 \begin{figure*}[t]
@@ -527,17 +528,24 @@ Poisson rate-coded into input spikes; we report apples per game averaged over th
 100 games. Networks are stacks of excitatory--inhibitory ALIF layers with sparse, spatially
 structured connections ($20\times20\times3$ E and $15\times15\times3$ I per layer), then a
 policy field split at random into four motor pools, and a value field (Appendix~\ref{app:arch}). Training is strictly online,
-20{,}000 games (and at least $8\cdot10^6$ simulation steps), batch 1, an update every step;
-``final'' is the mean of the last 100 games. In all experiments the motor pools are
-frozen (pools-frozen); in most the top hidden layer is frozen too (top-frozen), so that
-credit must cross a layer of fixed weights before it is useful. Frozen means a learning rate
+$30\cdot10^6$ simulation steps for every run, batch 1, an update every step;
+``final'' is the mean of the last 100 games. In most experiments the motor pools are
+frozen (pools-frozen) and the top hidden layer is frozen too (top-frozen), so that
+credit must cross a layer of fixed weights before it is useful; we also report the
+settings with learning pools, which favour e-prop, since there the pools can learn the task as a readout. Frozen means a learning rate
 of zero, and we checked that it holds: for one run of every freezing pattern we use (both
 rules, four to eight layers), every synapse into a frozen layer or a motor pool is bitwise
 unchanged after training, the connectivity is unchanged, and the plastic layers did move
 (\texttt{rl/tools/freeze\_check.py}). One thing in the pools still adapts: a homeostatic bias
 current per pool, four numbers in all, that keeps each action's share of the decisions near
-one quarter; it is the same for both rules and carries no credit. All runs use relays and
-the same hyperparameters; we report every seed.
+one quarter; it is the same for both rules and carries no credit. All runs use relays. The
+hyperparameters of each rule were tuned separately by the same quasi-random (Sobol) search over
+six of them (learning rate, optimiser $\epsilon$, trace $\lambda$, noise scale, spike cost,
+regulariser), on four-layer networks in three settings (nothing frozen; top frozen with
+learning pools; top and pools frozen); we kept the best point whose hidden rate stayed at or below
+30\,Hz. Deeper networks and the other freezing levels use the top- and pools-frozen point
+(Table~\ref{tab:hparams}).
+E-prop runs without its critic term, which made deep networks collapse in the search. We report every seed.
 
 \paragraph{Episodes.} Learning in our experiments is episode based, which is why we report
 apples per game. At the start of each game every synapse's eligibility traces and the value
@@ -615,85 +623,80 @@ frozen & $0.40\pm.01$ & $0.33\pm.00$ & $0.40\pm.01$ & $0.33\pm.00$\\
 
 \begin{table}[t]
 \centering\small
-\caption{Snake, motor pools frozen. Apples per game, last 100 games, at the end of
-training, per seed. ``+V'': value-error source.}
+\caption{Snake, tuned hyperparameters, $30$M steps. Apples per game, last 100 games, per seed.
+``+V'': value-error source; rows without it are task-only for both rules.}
 \label{tab:depth}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lll}
 \toprule
 Setting & \method{} & e-prop\\
 \midrule
-4L, pools frozen & 8.36 & 0.18\\
-4L, top-frozen & 7.81 / 6.78 / 5.00 & 0.25$^\dagger$ / 0.34$^\dagger$\\
-4L, top-frozen, V field, no source & 6.05 / 6.78 / 5.07 & \\
-4L, top-frozen, +V & 7.86 / 7.50 / 7.95 & \tbd\\
-4L, top two frozen & 2.99 / 3.57 / 2.90 & 0.14\\
-4L, only bottom plastic & 2.58 / 2.43 / 1.63$^\dagger$ & 0.20\\
-6L, top-frozen, V field, no source & 2.79 / 2.15 / 3.21 & \\
-6L, top-frozen, +V & 3.36 / 3.50 / 4.16 & \tbd\\
-8L, top-frozen, V field, no source & 1.24 / 1.49 & \\
-8L, top-frozen, +V & 2.05 / 1.44 & \tbd\\
-8L, same, $\epsilon=10^{-30}$ & 2.36 / 2.82 / 2.59$^\dagger$ & \tbd\\
+\multicolumn{3}{l}{\emph{motor pools learn}}\\
+4L, nothing frozen & 6.68 / 6.37 / 6.93 & 3.73 / 3.99 / 3.86\\
+4L, top-frozen & 7.03 / 6.24 / 7.20 & 6.10 / 4.99 / 4.63\\
+\midrule
+\multicolumn{3}{l}{\emph{motor pools frozen}}\\
+4L, top-frozen & 4.88 / 5.34 / 4.86 / 4.75 & 0.22 / 0.17 / 0.14\\
+4L, +V, 0 / 1 / 2 / 3 frozen & \tbd & \tbd\\
+6L, top-frozen, +V & 3.00 / 2.67 / 2.62 & 0.17 / 0.27 / 0.26\\
+6L, top two frozen, +V & 1.38 & 0.15\\
+6L, top three frozen, +V & 0.80 & 0.28\\
+6L, top four frozen, +V & 0.60 & 0.19\\
+8L, top-frozen, +V & \tbd & \tbd\\
 \bottomrule
 \end{tabular}
-
-\smallskip
-\footnotesize $^\dagger$ stopped before the end of training (e-prop at 11k and 23.5k games, the others at
-14.5k and 19.3k); value at the last 100 games.
 \end{table}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.85\textwidth]{images/freeze_ladder.pdf}
-\caption{Freezing more layers from the top (Snake, motor pools frozen, base rule without value source,
-default optimiser $\epsilon$). Final apples per game; dots are seeds, lines join the means; hollow: run stopped
-before 20{,}000 games. Grey crosses: every hidden layer frozen.\pending{: six-layer levels (runs going), e-prop at six layers}}
+\caption{Freezing more layers from the top (Snake, motor pools frozen, tuned hyperparameters, $30$M steps;
+\method{} with the value source, e-prop without its critic term). Final apples per game; dots are seeds, lines join
+the means; hollow: still training. Grey crosses: every hidden layer frozen.\pending{: four-layer levels, eight
+layers and six-layer seeds 1--2 (runs going)}}
 \label{fig:ladder}
 \end{figure*}
 
 Table~\ref{tab:depth} summarises depth and Figure~\ref{fig:ladder} shows what happens as more of the network
-is frozen. The comparison that isolates the rule is within each freezing level: the same
-network, the same frozen layers, and only the learning rule changed. At every level tested,
-\method{} learns and e-prop with random feedback, whose feedback reaches every neuron,
-stays at the level of a network whose hidden layers are all frozen. Freezing the top
-hidden layer of a four-layer network costs \method{} little; freezing more costs more, and
+is frozen. The comparison that isolates the rule is within each setting: the same
+network, the same frozen layers, and only the learning rule changed. When the motor pools
+learn, they can learn the task as a readout of whatever the hidden layers carry, and e-prop
+learns too; \method{} ends higher with nothing frozen and, by a smaller margin, with the top
+layer frozen. When the pools are frozen, the hidden layers must move outputs they cannot
+change through weights they cannot change. At every such level tested, \method{} learns and
+e-prop with random feedback, whose feedback reaches every neuron, stays at the level of a
+network whose hidden layers are all frozen. Freezing more layers costs \method{} more, and
 deeper networks learn less, but they stay above the frozen floor. The architecture
 matters: in a deep network with weak forward weights the true Jacobian itself vanishes
 from layer to layer, and no learned estimate can recover it; with stronger forward weights
-the first hop stays large and the learned $C$ stays aligned with it at every layer,
-including in eight-layer networks built from the same layers.\pending{: e-prop at 6L
-under the same protocol.}
+the first hop stays large and the learned $C$ stays aligned with it at every layer.
 
 \subsection{Does credit reach the bottom?}
 \label{sec:results-bottom}
 
 \begin{table}[t]
 \centering\small
-\caption{6L, top-frozen, value source. Layers L1--L2 treated as stated; L3--L5 learn
-with \method{}. Final apples per game, mean $\pm$ s.e.\ over 3 seeds.}
+\caption{6L, top-frozen, value source, tuned hyperparameters, $30$M steps. Layers L1--L2 treated as stated;
+L3--L5 learn with \method{}. Final apples per game, mean $\pm$ s.e.\ over 3 seeds.}
 \label{tab:bottom}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lll}
 \toprule
 L1--L2 & finals & mean\\
 \midrule
-\method{} & 3.36 / 3.50 / 4.16 & 3.67 $\pm$ 0.25\\
-frozen & 2.57 / 2.71 / 3.36 & 2.88 $\pm$ 0.24\\
-scrambled credit & 2.96 / 2.49 / 2.73 & 2.73 $\pm$ 0.14\\
-plastic, no task credit & 0.10 / 0.22$^\dagger$ & --\\
-self-supervised only & 0.44$^\dagger$ & --\\
+\method{} & 3.00 / 2.67 / 2.62 & 2.76 $\pm$ 0.12\\
+frozen & 2.78 / 1.94 / 2.35 & 2.36 $\pm$ 0.24\\
+scrambled credit & 1.75 / 1.46 / 1.81 & 1.67 $\pm$ 0.11\\
 \bottomrule
 \end{tabular}
-
-\smallskip
-\footnotesize $^\dagger$ stopped early (at 4.5--12k of $\approx$20k games).
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{images/bottom_curves.pdf}
 \caption{The six-layer bottom test over training (Table~\ref{tab:bottom}): L1--L2 learn with \method{},
-are frozen, or receive scrambled credit. Mean over 3 seeds of the 500-game running mean; band: min to max
+are frozen, or receive scrambled credit. Mean over 3 seeds of the 500-game running mean against simulation
+steps (the steps between games excluded); band: min to max
 over seeds.}
 \label{fig:bottom}
 \end{figure}
@@ -702,22 +705,22 @@ Learning in the lower layers could help for reasons unrelated to credit, for ins
 settling their firing rates. Table~\ref{tab:bottom} separates the possibilities on a
 six-layer network in which L1--L2 are four and five synaptic steps below the frozen top
 layer. The upper layers are identical in every arm; only what L1--L2 do changes. With
-\method{} in L1--L2 the network learns more than with L1--L2 frozen. Replacing their credit
-by the same credit multiplied by a fixed random sign per neuron (same size, no direction)
-is no better than freezing. With task credit removed but the rest of their plasticity
-(spike cost, homeostasis) kept, L1--L2 fall nearly silent and the network does not learn.
-The gap between frozen and learned opens late in training (Figure~\ref{fig:bottom}), while
-scrambled credit is worse than freezing for most of training. The credit that reaches the bottom of the network
-therefore does directional work there.\pending{: the same test at eight layers with
-$\epsilon=10^{-30}$ (at the default $\epsilon$, freezing L1--L2 of 8L cost nothing); linear
-probes of the L1--L2 code.}
+\method{} in L1--L2 the network learns more than with L1--L2 frozen, by less than
+the seeds differ. Replacing their credit by the same credit multiplied by a fixed random sign per
+neuron (same size, no direction) is clearly worse than freezing: every scrambled seed ends below
+every frozen one. The curves (Figure~\ref{fig:bottom}) put learned credit ahead of frozen for
+most of training, while scrambled credit tracks frozen early and falls away in the second half.
+Credit of the right size but the wrong direction therefore does harm at the bottom of the
+network, and credit with the direction intact does not: what reaches L1--L2 carries direction.
+\pending{: the bottom test at eight layers; L1--L2 plastic without task credit; linear probes
+of the L1--L2 code.}
 
 \subsection{Composing objectives}
 \label{sec:results-compose}
 
-\paragraph{Value.} Publishing the value field's error as a second source, on the same
-network with the same value field, improves top-frozen performance at four and six layers
-(Table~\ref{tab:depth}); at eight layers we cannot separate the two. Value prediction is a
+\paragraph{Value.} We publish the value field's error as a second source, on the same
+network with the same value field (top-frozen, pools frozen; these runs use the hand-set
+hyperparameters of Table~\ref{tab:hparams}, not the tuned ones). Value prediction is a
 dense, task-relevant target: it rewards features that tell how the game is going, every
 step. The curves (Figure~\ref{fig:compose}) show a trade: with the value source the network
 learns more slowly at first, but the task-only runs stall on an early plateau at four and
@@ -751,7 +754,7 @@ effects give its presynaptic neurons the exact first hop. On the context-switch 
 took accuracy close to the ceiling, while a placebo target did not help. On Snake
 it hurt at every weight tried: the prediction credit was larger than the task credit, rates
 rose, and a bottom trained only to predict the input did worse than a frozen one
-(Table~\ref{tab:bottom}). Predicting the input keeps the lower code moving without
+(six layers, hand-set hyperparameters, stopped early; not yet rerun at the tuned point). Predicting the input keeps the lower code moving without
 compressing it; in a task where precise control of frozen outputs leaves little slack, that
 interference dominates. Composition works mechanically; what to compose, and with what
 weight, is task dependent.
@@ -857,11 +860,11 @@ number of diffuse signals relayed between areas; the bootstrap is the same compu
 dopamine's TD error. We do not claim these mappings,
 only that every quantity involved is of a kind synapses and neurons are known to carry.
 
-\paragraph{Limitations.} Eight-layer networks learn, above the all-frozen floor, but far less than
+\paragraph{Limitations.} Deeper networks learn, above the all-frozen floor, but far less than
 four-layer ones (Figure~\ref{fig:ladder}). Absolute scores depend on this network and its
 tuning; the claims rest on the controlled comparisons. The weighting of composed objectives is set by hand. The firing rates of
 lower layers drift with some sources. All results are from one task family; a second
-task (reaching) is \pending{}. Hyperparameters were explored within a limited budget.
+task (reaching) is \pending{}. Hyperparameters were tuned by the same limited search for both rules, on four-layer networks only.
 The rule also needs bidirectional synapses: every synapse sends a graded value,
 $\Delta_{kj}C_k$, back to its presynaptic neuron at every step. On hardware or circuits that
 route events forward only, each synapse would need a separate feedback connection carrying its
@@ -1847,12 +1850,12 @@ The value field is fed by the same top layer and read by the critic.
 Input & egocentric $5\times5$ view, upsampled to $20\times20\times3$, rate-coded\\
 Hidden layer & E $20\times20\times3$ (1200), I $15\times15\times3$ (675), ALIF\\
 Neuron & $\vartheta=0.61$, $\tau_m=10$, $\tau_{\text{ref}}=3$, $\tau_a=300$, $\beta=0.0174$\\
-Soma noise (hidden) & $\sigma=e^{-5}$\\
+Soma noise (hidden) & $\sigma$ tuned (Table~\ref{tab:hparams})\\
 Within a layer & E$\to$E/I and I$\to$E/I; $p_{\max}=0.79$, $\sigma=0.75$ (I: 1.42), $p_{\text{global}}=0.01$, inhibition scale 4.96\\
 Forward (E) & to next E and I; mean 2.07, s.d.\ 0.41, $\sigma=0.6$\\
 Forward (I) & to next E and I; mean 0.25, s.d.\ 0.05, $\sigma=0.6$\\
 Input projection & to L1 E and I; mean 0.47, s.d.\ 0.24, $\sigma=1.0$\\
-Policy field & $15\times15\times3$ ALIF from the top layer (mean 1.3); 4 random motor pools, frozen\\
+Policy field & $15\times15\times3$ ALIF from the top layer (mean 1.3); 4 random motor pools, frozen unless stated\\
 Value field & $15\times15\times3$ ALIF from the top layer; source $-0.05\,\mathrm{VE}$ where stated\\
 \bottomrule
 \end{tabular}
@@ -1870,21 +1873,33 @@ them accordingly. Table~\ref{tab:hparams} lists the learning hyperparameters.
 
 \begin{table}[h]
 \centering\footnotesize
-\caption{Learning hyperparameters (Snake, all experiments unless stated).}
+\caption{Learning hyperparameters (Snake). Top: the tuned points (Section~\ref{sec:results}); deeper
+networks and other freezing levels use the ``top + pools'' point. $\sigma$: noise scale; $c_{\text{reg}}$:
+regulariser weight. Bottom: settings shared by all runs, and the hand-set values used before the search
+(composition runs, Figure~\ref{fig:compose}).}
 \label{tab:hparams}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{ll}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llcccccc}
 \toprule
-Optimiser (hidden) & AdaBelief, lr $10^{-5}$, $\beta=(0.9, 0.999)$, $\epsilon=10^{-8}$ ($10^{-30}$ where stated)\\
-Motor pools & frozen (learning rate 0)\\
-Eligibility trace & $\lambda=0.965$ per step (hidden), $0.855$ (motor pools)\\
-TD & $\gamma=0.5$, $\lambda_{\text{TD}}=0.8$ per move; reward decay 0.1\\
-Spike cost & deterministic, 0.01\\
-Feedback links & $r=4$ per source population, $K=4$ relay channels\\
-Value source & gain 0.05 (``+V'')\\
-Training & batch 1, update every step; until 20{,}000 games and $8\cdot10^6$ steps\\
+rule & frozen (4L) & lr & $\epsilon$ & $\lambda$ & $\ln\sigma$ & spike cost & $c_{\text{reg}}$\\
+\midrule
+\method{} & nothing & $3.5\cdot10^{-5}$ & $1.5\cdot10^{-28}$ & 0.987 & $-3.28$ & 0.0018 & 0.024\\
+\method{} & top & $1\cdot10^{-5}$ & $10^{-8}$ & 0.965 & $-5$ & 0.01 & 0\\
+\method{} & top + pools & $1.6\cdot10^{-5}$ & $2.0\cdot10^{-27}$ & 0.928 & $-3.98$ & 0.0060 & $2.1\cdot10^{-5}$\\
+e-prop & nothing & $9.0\cdot10^{-5}$ & $2.9\cdot10^{-27}$ & 0.940 & $-6.15$ & 0.062 & 0.0026\\
+e-prop & top & $4.6\cdot10^{-6}$ & $9.8\cdot10^{-11}$ & 0.897 & $-4.06$ & 0.022 & 0.0014\\
+e-prop & top + pools & $2.2\cdot10^{-5}$ & $5.1\cdot10^{-12}$ & 0.830 & $-4.35$ & 0.044 & 0.024\\
 \bottomrule
 \end{tabular}
+
+\smallskip
+\begin{minipage}{0.92\linewidth}\footnotesize
+Motor pools (when they learn): AdaBelief, lr $6.0\cdot10^{-5}$ / $10^{-5}$ (\method{}, nothing / top), $4.6\cdot10^{-5}$ / $6.2\cdot10^{-5}$ (e-prop), $\epsilon=1.6\cdot10^{-4}$, $\lambda=0.855$\\
+Optimiser: AdaBelief, $\beta=(0.9, 0.999)$; TD: $\gamma=0.5$, $\lambda_{\text{TD}}=0.8$ per move; reward decay 0.1\\
+Feedback links: $r=4$ per source population, $K=4$ relay channels; value source gain 0.05 (``+V'')\\
+Training: batch 1, update every step, $30\cdot10^6$ steps\\
+Hand-set (composition runs; the search's best point for \method{}, top, coincides): lr $10^{-5}$, $\epsilon=10^{-8}$, $\lambda=0.965$, $\ln\sigma=-5$, spike cost 0.01, $c_{\text{reg}}=0$
+\end{minipage}
 \end{table}
 
 
