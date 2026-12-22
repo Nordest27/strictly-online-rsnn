@@ -650,10 +650,11 @@ Setting & \method{} & e-prop\\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.85\textwidth]{images/freeze_ladder.pdf}
-\caption{Freezing more layers from the top (Snake, motor pools frozen, tuned hyperparameters, $30$M steps;
-\method{} with the value source, e-prop without its critic term). Final apples per game; dots are seeds, lines join
-the means; hollow: still training. Grey crosses: every hidden layer frozen.\pending{: four-layer levels, eight
-layers and six-layer seeds 1--2 (runs going)}}
+\caption{Freezing more of the network from the top (Snake, tuned hyperparameters, $30$M steps): nothing
+frozen (motor pools learn too), then the motor pools, then the pools and $k$ hidden layers, then everything.
+\method{} with the value source when the pools are frozen; with nothing frozen, each rule's own tuned point, task-only.
+E-prop without its critic term. Final apples per game; dots are seeds, lines join the means; hollow: still training.
+Grey crosses: everything frozen.\pending{: four-layer levels, eight layers and six-layer seeds 1--2 (runs going)}}
 \label{fig:ladder}
 \end{figure*}
 
