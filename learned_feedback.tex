@@ -894,6 +894,15 @@ gates \citep{Sezener2021DendriticGated}, and short-term synaptic states can be c
 second eligibility trace \citep{Diaz2026STPxEprop}. Using such state between neurons, and its
 known impulse responses to align the carriers in time, is open.
 
+\paragraph{Future work: state-dependent credit.} The links learn the state-averaged credit; the
+part they lose is the neuron's credit conditioned on the situation. Appendix~\ref{app:state}
+collects what we tried: links conditioned on features of the network state (a learned or fixed
+state decoder, or direct random reads of other neurons' spikes), and ways to decouple the update
+from the timing of the learning signal. Conditioned links learn situation-dependent credit that
+the plain links cannot on a task built to need it, and fixed random reads of the network were
+enough when they were rich enough. None improved Snake. When a task needs this, and how to make
+the conditioning scale with depth, remains open.
+
 \paragraph{Future work: forward-only synapses.} Our results assume synapses that can signal back
 to their presynaptic neuron (Limitations); within that assumption the rule is cheap, linear in
 the number of synapses per step. Hardware that routes events forward only needs a variant, which
@@ -1527,6 +1536,214 @@ $\cos(C^\ast,\bar J)$ & $-0.65$ & 0.78 & 0.84 & 0.84 & 0.84 & 0.89 & 0.95 & 1.00
 \end{tabular}
 \end{table}
 
+\section{State-Dependent Credit}
+\label{app:state}
+The feedback links learn the state-averaged credit of each neuron
+(Section~\ref{sec:links}), and Appendix~\ref{app:bellman} shows what that average loses: the
+best credit for a neuron is its effect conditioned on what it can see, and where the sign of
+an effect reverses between situations the average cancels. We tried two ways to recover the
+lost part. The first gives the links access to the situation, so that $C_j$ can differ
+between states. The second tries to decouple the update from the timing of the learning
+signal, so that a neuron's update does not depend on its activity at the moment the signal
+arrives. Neither improved Snake, where every variant we ran stayed at the level of the base rule
+(Table~\ref{tab:state-snake}). We report them here, on tasks built to force the issue, as
+directions for future work rather than results.
+
+\paragraph{Tasks.} The \emph{situation-flip task} and the \emph{selection task}
+(Appendix~\ref{app:tasks}) are built so that the credit of a hidden neuron changes sign between
+situations. In the situation-flip task the plain links cannot learn at all, so it isolates the
+effect of conditioning. On the selection task, which runs on the spiking network of the main text,
+the plain links already learn the flipped cases on most seeds, so it tests reliability more than
+possibility. The \emph{delayed-reward task} (Appendix~\ref{app:tasks}) isolates the timing of the
+reward from credit across layers.
+
+\subsection{Conditioning the links on the situation}
+\label{app:state-links}
+\paragraph{Conditioned links.} Each feedback link gets a learned dependence on a small set of
+features $F_j$ of the neuron: $C_j=\sum_m(g_{jm}+\textstyle\sum_f u_{jmf}F_{jf})L_m$, with
+$u$ learned by the same normalised regression on $\mathrm{Back}_j$ as $g$. A cheaper form keeps
+one weight per feature and neuron, $C_j=\sum_m g_{jm}L_m+(\sum_f u_{jf}F_{jf})\sum_m L_m$,
+where the plain sum of the carriers comes from a weightless twin of the links. On the device the
+features are low-pass filtered at three timescales and standardised by slow running statistics,
+all within the neuron. Only the links read them: they never reach the membrane, so the forward network is
+unchanged. The question is what $F$ should be.
+
+\paragraph{Oracle and output state.} When $F$ is a code of the true situation, given by the
+task, the conditioned links learn the situation-flip task as well as exact backpropagation
+(Table~\ref{tab:state-flip}). A coarse random code of the situation fails. In this task the
+situation dependence of the credit is the sign of the readout, so the output's own state names it
+exactly: two carrier channels, one per state of the output, are enough. With a quadratic top
+layer, whose slope sign varies from unit to unit and sample to sample instead, the output's state
+carries nothing and the channels give no gain.
+
+\paragraph{A state decoder.} To avoid naming the situation, a decoder population reads the
+network's own activity through static random weights and forms a sparse code with a homeostatic
+threshold; the code reaches the hidden neurons as their features. Its input weights can learn:
+each code unit receives the part of the links' residual it would explain,
+$\mathrm{imp}_q=\sum_j(\mathrm{Back}_j-C_j)\,\partial C_j/\partial\mathrm{code}_q$, and moves its
+weights toward the states in which that residual is large. On the device the residual returns
+through the same synapse that carries the code to the neuron (written back to its presynaptic
+side), so no mirrored connection is needed; each neuron reads only a few random features of the
+code. The learned decoder solves the flipped cases of the situation-flip task where every fixed
+code fails. It needs its credit returned through the same wiring the neurons read it with:
+independent random return wiring, and an unsupervised competitive code with no return at all,
+both learn nothing there. On the selection task (Table~\ref{tab:state-sel}) the learned decoder
+was more reliable than the fixed one at 64 units, but at 256 units the fixed decoder was as
+reliable as any variant and the learned one failed on one seed: when the code is large enough to
+separate the situations, learning which ones to keep matters less.
+
+\paragraph{No decoder.} If a fixed code is enough, the neurons can read the state directly. In
+the simplest form each neuron's features are sparse random linear reads of other neurons' spikes,
+about 16 inputs per feature; on the selection task this was the most reliable variant. Reading
+every layer costs connection groups that grow with the square of the depth; restricting the reads
+to the layer below, the neuron's own layer and the layer above keeps three groups per
+population at any depth, but lost one seed of three. On the situation-flip task we also tried the
+activity of a neuron and of its pre- and postsynaptic neighbours, fixed random products of pairs
+of neighbour signals (a dendritic coincidence branch), and a state propagated on its own channels,
+in which every neuron adds its own activity to the state it relays. None of these fixed features
+learned the flipped cases; on the quadratic top layer the neighbour features approached the
+learned decoder and the pairwise branches matched it, and propagation added nothing over the neighbours'
+own activity. A conjunction that no fixed feature represents seems to need selection driven by
+the credit.
+
+\paragraph{A caveat on the situation-flip task.} The decoder first read the readout's flip sign
+together with the hidden activity; a credit-driven decoder can select that unit, which is handing
+it the situation. All decoder results in Table~\ref{tab:state-flip} are without it. The controls
+that failed (random return wiring, unsupervised code, fixed codes) failed with the flip sign
+available, and every fixed feature except the propagated state could reach it through the
+readout or the decoder's input.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Situation-flip task (8 layers, bottom half plastic, 3 seeds): accuracy over the last
+20\% of training, mean $\pm$ s.d. Flip: the readout's sign follows a nonlinear function of the
+input; quadratic top: the top layer's slope sign varies instead. On the flip variant the learned
+decoders exclude the flip sign from their input; the rows below them had it available.}
+\label{tab:state-flip}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+features of the links & flip & quadratic top\\
+\midrule
+none (plain links) & $0.49\pm.01$ & $0.83\pm.10$\\
+exact backpropagation & $0.95\pm.06$ & $0.90\pm.06$\\
+oracle situation code & $0.95\pm.05$ & $0.94\pm.05$\\
+output-state channels (2) & $0.97\pm.02$ & $0.83\pm.10$\\
+coarse random situation code & $0.59\pm.02$ & --\\
+\midrule
+learned decoder, full code & $0.86\pm.09$ & $0.90\pm.06$\\
+learned decoder, 4 sparse features per neuron & $0.70\pm.13$ & $0.94\pm.07$\\
+\quad random return wiring & $0.52\pm.02$ & $0.93\pm.07$\\
+\quad unsupervised code & $0.50\pm.01$ & $0.89\pm.10$\\
+fixed decoder & $0.49\pm.01$ & $0.86\pm.10$\\
+\midrule
+direct random reads, linear & $0.49\pm.01$ & $0.89\pm.11$\\
+direct random reads, thresholded & $0.49\pm.01$ & $0.83\pm.11$\\
+own activity only & $0.49\pm.01$ & $0.85\pm.10$\\
+own + pre + post neighbours & $0.49\pm.01$ & $0.91\pm.08$\\
+pairwise neighbour branches (32) & $0.49\pm.00$ & $0.96\pm.04$\\
+propagated state & $0.49\pm.00$ & $0.88\pm.11$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Selection task on the spiking network (3M steps, 3 seeds): accuracy on the flipped
+candidates over the last quarter of training, per seed and mean $\pm$ s.e. Common candidates are
+learned by every variant ($\ge0.93$).}
+\label{tab:state-sel}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\toprule
+features of the links & seeds 0 / 1 / 2 & mean\\
+\midrule
+none (plain links) & 0.72 / 0.95 / 0.99 & $0.89\pm.08$\\
+oracle situation code & 0.80 / 0.98 / 0.97 & $0.92\pm.06$\\
+fixed decoder, 16 units & 0.40 / 0.95 / 0.97 & $0.78\pm.19$\\
+learned decoder, 16 units & 0.51 / 0.96 / 0.98 & $0.82\pm.15$\\
+fixed decoder, 64 units & 0.56 / 0.98 / 0.38 & $0.64\pm.18$\\
+learned decoder, 64 units & 0.91 / 0.99 / 0.65 & $0.85\pm.10$\\
+fixed decoder, 256 units & 0.98 / 0.89 / 0.88 & $0.92\pm.03$\\
+learned decoder, 256 units & 0.98 / 0.36 / 0.88 & $0.74\pm.19$\\
+direct reads, all layers & 0.90 / 0.96 / 0.92 & $0.92\pm.02$\\
+direct reads, neighbour layers & 0.46 / 0.96 / 0.92 & $0.78\pm.16$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Snake (seed 0, the tuned configuration of the base rule): mean progress over the last 2000
+episodes at the latest common point, against the base rule over the same episodes.}
+\label{tab:state-snake}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+features of the links & episodes & conditioned & base\\
+\midrule
+learned decoder, 64 units & 10\,000 & 6.28 & 6.92\\
+fixed decoder, 64 units & 9\,500 & 7.04 & 6.96\\
+direct reads, all layers & 14\,000 & 7.49 & 7.49\\
+direct reads, neighbour layers & 10\,700 & 7.22 & 7.21\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Decoupling the update from timing}
+\label{app:state-timing}
+\paragraph{Traces.} With an e-prop eligibility the reward multiplies a trace built before it
+arrived, so the trace length must match the delay. On the selection task with the reward of a
+decision delivered after the next one, a trace that spans more than one decision (at the hidden
+neurons and the motor pools) learned the flipped cases on half the seeds, and the default trace
+on none; without the delay the same long trace learned them worse than the default
+(Table~\ref{tab:state-delay}). No single trace length served both timings. On Snake a longer
+trace at the motor pools learned faster but reached the same level.
+
+\paragraph{A learned timing.} On the delayed-reward task a bank of traces with a learned mixture
+recovers the delay without being told it, adapts when the delay changes, and beats a mismatched
+trace length; it never beats a trace length tuned to the delay. A learned immediate-reward model,
+regressed on the arriving reward, did not beat the trace either, also when replayed on stored
+inputs. Both regress on a reward that sums the outcomes of every decision since the event, so
+they face the same confound as the trace: with a delay that is not visible in the state, the
+signal-to-noise ratio of the credit falls with the number of intervening decisions whatever the
+kernel. Robustness to delay needs the delayed outcome to show in the state, where a critic turns
+it into an immediate TD error, which is what the rule already does.
+
+\paragraph{A predicted presynaptic factor.} An update can also avoid needing the activity of the
+moment the signal refers to: the presynaptic factor can be the activity predicted from a code of
+the event, learned by a delta rule, instead of the stored or current activity. On the
+situation-flip task with the learning signal delivered three steps late, the current activity
+fails while the predicted factor matches the stored activity of the event. Its bias is the
+covariance between the error and the part of the activity the code does not predict, so a code
+missing features of the event degrades it. Generating events from the code (dream
+steps, in which imagined situations drive every layer) helped rare situations with exact credit
+but not with the learned code.
+
+\paragraph{Timing in the links themselves.} The device's links regress each step's
+$\mathrm{Back}$ on the carrier of the step it refers to (Section~\ref{sec:links}). When the
+situation-flip task is run with credit moving one layer per step and situations held for a number
+of steps, conditioned links with that alignment learned for every hold of four steps or more and
+stayed above backpropagation passed live through the same pipeline; with a new situation every
+step nothing learned.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Selection task with and without a one-decision reward delay: accuracy on the flipped
+candidates over the last quarter, mean $\pm$ s.e.\ over seeds 0--2 (trace 0.99 with a delay:
+seeds 0--5, 3 of 6 learn). Trace: the eligibility decay of the hidden and motor neurons.}
+\label{tab:state-delay}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+ & default trace & 0.97 & 0.99\\
+\midrule
+no delay & $0.89\pm.08$ & $0.78\pm.17$ & $0.56\pm.15$\\
+delay of one decision & $\approx0.5$ (0 of 4) & $0.47\pm.10$ & $0.66\pm.13$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Tasks}
 \label{app:tasks}
 Besides Snake and reaching, we test credit rules on small synthetic tasks in which the
@@ -1577,6 +1794,34 @@ and otherwise holds. A fixed readout of the latches at the end of the hold must 
 and its learning signal exists only then. Accuracy is the fraction of trials with the correct
 report (chance 0.5); in one variant distractor bursts arrive throughout the trial. It is the
 latch task of Appendix~\ref{app:memory}.
+
+\paragraph{Situation-flip task} (\texttt{toys/mini\_table\_toy.py}). A rate network of $L=8$
+layers of 32 tanh units with additive noise (the exploration), of which the bottom half learns. Each
+step every one of 64 streams sees a candidate with four binary features (sixteen types) and commits
+with probability $\sigma(\mathrm{logit})$ from a fixed readout of the top layer; a candidate is good
+when the parity of its first three features is odd, and the learning signal is that of a known
+value table. In the \emph{flip} variant the readout's sign is reversed when the exclusive or of the
+last two features holds, so the credit of every hidden unit reverses with a situation the network
+sees only nonlinearly; in the \emph{quadratic top} variant the top layer's activation is
+$\tfrac12(u^2-1)$ and the sign of each unit's slope varies instead. Credit is exact for the top hop
+and passes one hop through the neighbours' learned predictions $C$ below it, which are regressed as
+in the main text (links three times faster than the weights). Accuracy over the last 20\% of 24k
+steps, 3 seeds. A pipelined variant moves the credit one layer per step and holds each stream's
+situation for a set number of steps.
+
+\paragraph{Delayed-reward task} (\texttt{toys/delay\_reward\_toy.py}). A tanh network of 32 hidden
+units with exact gradients chooses commit or skip for a candidate with four binary features (good:
+the exclusive or of two of them), in 16 streams; the reward of a decision ($\pm1$ with noise) is
+delivered $D$ steps later, fixed or uniform up to $D$, and rewards landing on the same step add up.
+It measures how the timing of the reward alone limits a learner; accuracy over the last 20\%.
+
+\paragraph{Selection task} (device, \texttt{rl/}). The spiking network of the main text with two
+hidden layers and headless motor pools, trained by \method{} with the TD error. Each episode shows
+eight candidates with four binary features for one decision each; committing is right when the
+first feature is present, except on \emph{flipped} candidates, which have the fourth feature
+(probability 0.25) and reverse the rule. Accuracy is measured separately on common and flipped
+candidates per quarter of 3M steps. In the delayed variant the reward of a decision arrives after
+the next decision.
 
 The appendix on the road to the rule also mentions one-off synthetic tests (delayed reward,
 many actors and contexts); they are reported only as directions.
